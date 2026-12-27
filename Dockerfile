@@ -22,7 +22,7 @@ WORKDIR /app
 COPY requirements.txt ./
 RUN pip install --no-cache-dir -r requirements.txt
 
-COPY portal.py index.html jsQR.js logo.png banner.png Roster-template.csv ./
+COPY portal.py index.html jsQR.js logo.png banner.png logo.webp banner.webp Roster-template.csv ./
 
 RUN mkdir -p /data && chown -R appuser:appgroup /app /data
 

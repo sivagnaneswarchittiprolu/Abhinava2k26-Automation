@@ -228,6 +228,23 @@ def roster(c,raw):
  return len(result)
 hashlimit=threading.BoundedSemaphore(4);lock=threading.Lock()
 _DUMMY_PW=password(secrets.token_urlsafe(16))
+STATIC_FILES={
+ '/logo.png':('logo.png','image/png'),
+ '/banner.png':('banner.png','image/png'),
+ '/logo.webp':('logo.webp','image/webp'),
+ '/banner.webp':('banner.webp','image/webp'),
+ '/jsQR.js':('jsQR.js','application/javascript'),
+}
+_STATIC_CACHE={}
+def _get_static(route):
+ if route in _STATIC_CACHE:return _STATIC_CACHE[route]
+ name,kind=STATIC_FILES[route]
+ p=ROOT/name
+ if not p.is_file():return None
+ data_bytes=p.read_bytes()
+ etag='"'+hashlib.sha256(data_bytes).hexdigest()[:16]+'"'
+ _STATIC_CACHE[route]=(data_bytes,kind,etag)
+ return _STATIC_CACHE[route]
 class Handler(BaseHTTPRequestHandler):
  server_version=''
  sys_version=''
@@ -245,9 +262,10 @@ class Handler(BaseHTTPRequestHandler):
     try:return str(ipaddress.ip_address(candidate))
     except ValueError:pass
   return self.client_address[0] if self.client_address else 'unknown'
- def send(self,body,kind='application/json',status=200,cookie=None,filename=None):
+ def send(self,body,kind='application/json',status=200,cookie=None,filename=None,cache='no-store',etag=None):
   if not isinstance(body,bytes):body=json.dumps(body).encode()
-  self.send_response(status);self.send_header('Content-Type',kind);self.send_header('Content-Length',str(len(body)));self.send_header('Cache-Control','no-store')
+  self.send_response(status);self.send_header('Content-Type',kind);self.send_header('Content-Length',str(len(body)));self.send_header('Cache-Control',cache)
+  if etag:self.send_header('ETag',etag)
   self.send_header('X-Content-Type-Options','nosniff');self.send_header('X-Frame-Options','DENY')
   self.send_header('Referrer-Policy','no-referrer')
   self.send_header('Permissions-Policy','camera=(self), microphone=(), geolocation=()')
@@ -260,10 +278,18 @@ class Handler(BaseHTTPRequestHandler):
    self.send_header('Set-Cookie',('practice' if demo else 'event')+'='+cookie+'; HttpOnly; SameSite=Strict; Path=/'+('; Secure' if os.getenv('HTTPS_ONLY')=='1' else ''))
   self.end_headers();self.wfile.write(body)
  def do_GET(self):
-  if self.path=='/health':return self.send({'ok':True,'now':int(time.time())})
-  if self.path in ['/banner.png','/logo.png']:return self.send((ROOT/self.path[1:]).read_bytes(),'image/png')
-  if self.path in ['/','/jsQR.js']:
-   return self.send((ROOT/('index.html' if self.path=='/' else 'jsQR.js')).read_bytes(),'text/html; charset=utf-8' if self.path=='/' else 'application/javascript')
+  path=urlparse(self.path).path
+  if path=='/health':return self.send({'ok':True,'now':int(time.time())})
+  if path in STATIC_FILES:
+   entry=_get_static(path)
+   if not entry:return self.send({},status=404)
+   body,kind,etag=entry
+   cache='public, max-age=86400, stale-while-revalidate=604800'
+   if self.headers.get('If-None-Match')==etag:
+    self.send_response(304);self.send_header('Cache-Control',cache);self.send_header('ETag',etag);self.end_headers();return
+   return self.send(body,kind,cache=cache,etag=etag)
+  if path=='/':
+   return self.send((ROOT/'index.html').read_bytes(),'text/html; charset=utf-8')
   self.send({},status=404)
  def do_POST(self):
   try:
