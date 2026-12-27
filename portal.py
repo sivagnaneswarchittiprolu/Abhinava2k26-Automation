@@ -1,4 +1,4 @@
-import sys,os,io,time,secrets,sqlite3,hashlib,hmac,json,csv,threading,webbrowser,re,ipaddress,zipfile
+import sys,os,io,time,secrets,sqlite3,hashlib,hmac,json,csv,threading,webbrowser,re,ipaddress,zipfile,math
 from pathlib import Path
 from datetime import datetime,timedelta,timezone
 from http.server import ThreadingHTTPServer,BaseHTTPRequestHandler
@@ -88,12 +88,17 @@ def init():
   create table if not exists login_attempts(id integer primary key,key text,stamp integer);
   create index if not exists idx_attempts_key_stamp on login_attempts(key,stamp);
   create table if not exists auth_log(id integer primary key,stamp integer,email text,role text,action text,ip text,ok integer);
+  create table if not exists scores(team text,eval_r integer,score real,note text default '',admin text,stamp integer,primary key(team,eval_r));
+  create table if not exists feedback(id integer primary key autoincrement,uid integer,name text,team text,rating integer,category text,message text,stamp integer);
+  create table if not exists help_messages(id integer primary key autoincrement,uid integer,name text,team text,topic text,message text,status text default 'open',reply text default '',replied_by text,replied_stamp integer,stamp integer);
   insert into config select 0,1 where not exists(select 1 from config);''')
   cfg_cols=[col[1] for col in c.execute('pragma table_info(config)')]
   if 'manual_mode' not in cfg_cols:
    c.execute("alter table config add column manual_mode text default 'auto'")
   if 'manual_round' not in cfg_cols:
    c.execute("alter table config add column manual_round integer default 0")
+  if 'leaderboard_visible' not in cfg_cols:
+   c.execute("alter table config add column leaderboard_visible integer default 1")
   cols=[col[1] for col in c.execute('pragma table_info(users)')]
   if 'roll' not in cols:
    c.execute('alter table users add column roll text')
@@ -305,11 +310,16 @@ class Handler(BaseHTTPRequestHandler):
    c.commit();return self.send(dict(message='Password updated'))
   if op=='state':
    state.update(user=dict(u),released=available(now,cfg),contacts=[dict(x) for x in q('select id,label,phone from contacts order by id')])
+   lb_vis=bool(cfg['leaderboard_visible'] if 'leaderboard_visible' in cfg.keys() and cfg['leaderboard_visible'] is not None else 1)
+   state['leaderboard_visible']=lb_vis
    if student:
     hist_rows=q('select r,stamp from attendance where uid=? order by r',(uid,)).fetchall()
     state['history']=[x['r'] for x in hist_rows]
     state['history_detail']=[dict(r=x['r'],stamp=x['stamp']) for x in hist_rows]
     state['team']=[dict(x) for x in q("select id,name,a.stamp from users left join attendance a on a.uid=id and a.r=? where team=? and role='student'",(r,u['team']))]
+    state['leaderboard']=build_leaderboard(c,include_admin_info=False) if lb_vis else []
+    state['my_help']=[dict(x) for x in q("select id,topic,message,status,reply,stamp,replied_stamp from help_messages where uid=? order by id desc limit 50",(uid,))]
+    state['my_feedback_count']=q("select count(*) from feedback where uid=?",(uid,)).fetchone()[0]
     if r:state['code']=q('select code from passes where uid=? and r=?',(uid,r)).fetchone()[0]
    else:
     req_r=j.get('view_r')
@@ -327,7 +337,39 @@ class Handler(BaseHTTPRequestHandler):
     if admin:
      state['staff_list']=[dict(x) for x in q("select u.id,u.role,u.email,u.name,coalesce(u.active,1) as active,(select count(*) from attendance a where a.staff=u.id) as scans,(select max(l.stamp) from auth_log l where l.email=u.email and l.action='login' and l.ok=1) as last_login from users u where u.role in ('volunteer','admin') order by case when u.role='admin' then 0 else 1 end,lower(u.name),lower(u.email)")]
      state['corrections']=[dict(x) for x in q("select c.r,c.was,c.present,c.stamp,c.reason,u.name as student_name,coalesce(u.roll,u.email) as student_roll,u.team,coalesce(a.email,c.admin) as admin_email from corrections c left join users u on u.id=c.uid left join users a on a.id=c.admin order by c.stamp desc limit 100")]
+     state['leaderboard']=build_leaderboard(c,include_admin_info=True)
+     state['feedback_list']=[dict(x) for x in q("select id,name,team,rating,category,message,stamp from feedback order by id desc limit 200")]
+     fb_stats=q("select count(*),avg(rating) from feedback").fetchone()
+     state['feedback_count']=fb_stats[0] or 0
+     state['feedback_avg']=round(fb_stats[1],1) if fb_stats[1] is not None else None
+     state['help_list']=[dict(x) for x in q("select id,name,team,topic,message,status,reply,replied_by,replied_stamp,stamp from help_messages order by case when status='open' then 0 else 1 end,id desc limit 200")]
+     state['help_open_count']=q("select count(*) from help_messages where status='open'").fetchone()[0]
    return self.send(state)
+  if op=='feedback':
+   require(student,'Only students can submit feedback')
+   rating=j.get('rating');category=j.get('category','Overall');raw_msg=j.get('message')
+   require(type(rating)==int and 1<=rating<=5,'Choose a rating from 1 to 5 stars')
+   require(isinstance(category,str) and category in FEEDBACK_CATS,'Choose a valid feedback category')
+   require(isinstance(raw_msg,str),'Enter your feedback message')
+   msg=raw_msg.strip()
+   require(3<=len(msg)<=800,'Feedback message must be 3 to 800 characters')
+   recent=q("select count(*) from feedback where uid=? and stamp>?",(uid,now-60)).fetchone()[0]
+   require(recent<3,'Wait a moment before submitting another feedback note')
+   q("insert into feedback(uid,name,team,rating,category,message,stamp) values(?,?,?,?,?,?,?)",(uid,u['name'],u['team'],rating,category,msg,now))
+   fid=q('select last_insert_rowid()').fetchone()[0]
+   c.commit();return self.send(dict(ok=True,id=fid))
+  if op=='help':
+   require(student,'Only students can send help requests')
+   topic=j.get('topic','Technical');raw_msg=j.get('message')
+   require(isinstance(topic,str) and topic in HELP_TOPICS,'Choose a valid help topic')
+   require(isinstance(raw_msg,str),'Enter your help message')
+   msg=raw_msg.strip()
+   require(3<=len(msg)<=800,'Help message must be 3 to 800 characters')
+   recent=q("select count(*) from help_messages where uid=? and stamp>?",(uid,now-60)).fetchone()[0]
+   require(recent<5,'Wait a moment before sending another help message')
+   q("insert into help_messages(uid,name,team,topic,message,status,reply,stamp) values(?,?,?,?,?,'open','',?)",(uid,u['name'],u['team'],topic,msg,now))
+   hid=q('select last_insert_rowid()').fetchone()[0]
+   c.commit();return self.send(dict(ok=True,id=hid))
   if op=='qr':
    require(student and r and r==j.get('r'));out=io.BytesIO();qrcode.make(q('select code from passes where uid=? and r=?',(uid,r)).fetchone()[0]).save(out,format='PNG');return self.send(out.getvalue(),'image/png')
   if op=='pdf':
@@ -393,6 +435,38 @@ class Handler(BaseHTTPRequestHandler):
   elif op=='release' and demo:
    require(type(j.get('on'))==bool,'Choose whether certificates are released')
    q('update config set released=?',(int(j['on']),))
+  elif op=='score':
+   raw_team=j.get('team');eval_r=j.get('round');raw_score=j.get('score');raw_note=j.get('note','')
+   require(isinstance(raw_team,str) and raw_team.strip(),'Choose a team')
+   team=raw_team.strip()
+   require(type(eval_r)==int and 1<=eval_r<=4,'Choose an evaluation round from 1 to 4')
+   require(isinstance(raw_note,str) and len(raw_note.strip())<=240,'Note must be 240 characters or fewer')
+   require(q("select 1 from users where role='student' and team=?",(team,)).fetchone(),'Team not found')
+   if raw_score is None or raw_score=='':
+    q('delete from scores where team=? and eval_r=?',(team,eval_r))
+    log_auth(c,u['email'],'admin',f'score_clear_r{eval_r}',ip,1)
+   else:
+    require(isinstance(raw_score,(int,float)) and not isinstance(raw_score,bool) and math.isfinite(raw_score),'Enter a valid numeric score')
+    val=round(float(raw_score),2)
+    require(0<=val<=1000,'Score must be between 0 and 1000')
+    q('insert or replace into scores(team,eval_r,score,note,admin,stamp) values(?,?,?,?,?,?)',(team,eval_r,val,raw_note.strip(),u['email'],now))
+    log_auth(c,u['email'],'admin',f'score_set_r{eval_r}',ip,1)
+   c.commit();return self.send(dict(ok=True,leaderboard=build_leaderboard(c,include_admin_info=True)))
+  elif op=='leaderboard/toggle':
+   vis=j.get('visible')
+   require(type(vis)==bool,'Choose whether leaderboard is visible')
+   q('update config set leaderboard_visible=?',(int(vis),))
+   log_auth(c,u['email'],'admin','leaderboard_show' if vis else 'leaderboard_hide',ip,1)
+   c.commit();return self.send(dict(ok=True,leaderboard_visible=vis))
+  elif op=='help/reply':
+   hid=j.get('id');status=j.get('status','resolved');raw_reply=j.get('reply','')
+   require(type(hid)==int and status in ('open','resolved') and isinstance(raw_reply,str),'Check help reply fields')
+   reply=raw_reply.strip()
+   require(len(reply)<=600,'Reply must be 600 characters or fewer')
+   updated=q("update help_messages set status=?,reply=?,replied_by=?,replied_stamp=? where id=?",(status,reply,u['email'],now,hid)).rowcount
+   require(updated,'Help message not found')
+   log_auth(c,u['email'],'admin',f'help_{status}',ip,1)
+   c.commit();return self.send(dict(ok=True))
   elif op=='import':
    result=roster(c,raw);c.commit();return self.send(result)
   elif op=='student/add':
@@ -483,9 +557,57 @@ class Handler(BaseHTTPRequestHandler):
     for cell in log[log.max_row]:
      if isinstance(cell.value,str):cell.data_type='s'
    for key in 'ABCDEFG':log.column_dimensions[key].width=28
+   sc=book.create_sheet('Evaluation Scores')
+   sc.append(['Rank','Team','Round 1','Round 2','Round 3','Round 4','Total'])
+   for item in build_leaderboard(c,include_admin_info=False):
+    sc.append([item['rank'],item['team'],item['r1'],item['r2'],item['r3'],item['r4'],item['total']])
+    sc[sc.max_row][1].data_type='s'
+   for key in 'ABCDEFG':sc.column_dimensions[key].width=20
+   fb=book.create_sheet('Feedback')
+   fb.append(['Time IST','Name','Team','Rating','Category','Message'])
+   for x in q('select stamp,name,team,rating,category,message from feedback order by id desc'):
+    ts=datetime.fromtimestamp(x['stamp'],IST).strftime('%Y-%m-%d %H:%M:%S')
+    fb.append([ts,x['name'],x['team'],x['rating'],x['category'],x['message']])
+    for cell in fb[fb.max_row]:
+     if isinstance(cell.value,str):cell.data_type='s'
+   for key in 'ABCDEF':fb.column_dimensions[key].width=26
+   hm=book.create_sheet('Help Messages')
+   hm.append(['Time IST','Name','Team','Topic','Status','Message','Reply','Replied By'])
+   for x in q('select stamp,name,team,topic,status,message,reply,replied_by from help_messages order by id desc'):
+    ts=datetime.fromtimestamp(x['stamp'],IST).strftime('%Y-%m-%d %H:%M:%S')
+    hm.append([ts,x['name'],x['team'],x['topic'],x['status'],x['message'],x['reply'] or '',x['replied_by'] or ''])
+    for cell in hm[hm.max_row]:
+     if isinstance(cell.value,str):cell.data_type='s'
+   for key in 'ABCDEFGH':hm.column_dimensions[key].width=26
    out=io.BytesIO();book.save(out);return self.send(out.getvalue(),'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',filename='Attendance.xlsx')
   else:raise ValueError('Unavailable')
   c.commit();self.send({})
+FEEDBACK_CATS=('Overall','Problem Statements','Venue & Facilities','Mentors & Judging','Technical / Portal','Other')
+HELP_TOPICS=('Technical','Problem Statement','Venue / Logistics','Team / Account','Rules / Judging','Other')
+def build_leaderboard(c,include_admin_info=False):
+ teams=c.execute("select team,count(*) as members from users where role='student' group by team order by lower(team)").fetchall()
+ score_rows=c.execute("select team,eval_r,score,note from scores").fetchall()
+ by_team={}
+ for sr in score_rows:
+  d=by_team.setdefault(sr['team'],{})
+  d[sr['eval_r']]=(sr['score'],sr['note'] or '')
+ items=[]
+ for t in teams:
+  sd=by_team.get(t['team'],{})
+  rvals=[sd[k][0] if k in sd else None for k in range(1,5)]
+  total=round(sum(v for v in rvals if v is not None),2)
+  entry=dict(team=t['team'],r1=rvals[0],r2=rvals[1],r3=rvals[2],r4=rvals[3],total=total)
+  if include_admin_info:
+   entry['members']=t['members']
+   entry['notes']={f'r{k}':sd[k][1] for k in range(1,5) if k in sd and sd[k][1]}
+  items.append(entry)
+ items.sort(key=lambda x:(-x['total'],x['team'].lower()))
+ prev_total=None;rank=0
+ for idx,it in enumerate(items,1):
+  if prev_total is None or it['total']!=prev_total:
+   rank=idx;prev_total=it['total']
+  it['rank']=rank
+ return items
 class Server(ThreadingHTTPServer):request_queue_size=512
 if __name__=='__main__':
  init();server=Server((host,port),Handler);url=f'http://{host}:{port}/';print(url,flush=True)

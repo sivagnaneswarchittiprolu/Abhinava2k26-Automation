@@ -439,6 +439,34 @@ details p{margin:0 0 12px;font-size:14px}
 .corr-table{width:100%;border-collapse:collapse;font-size:13px;min-width:560px}
 .corr-table th,.corr-table td{padding:9px 10px;text-align:left;border-bottom:1px solid rgba(255,235,205,.1);vertical-align:top}
 .corr-table th{font:700 11px var(--font-sans);text-transform:uppercase;letter-spacing:.08em;color:var(--gold);border-bottom-color:var(--border-strong)}
+.lb-wrap{overflow-x:auto;margin-top:10px}
+.lb-table{width:100%;border-collapse:collapse;font-size:13.5px;min-width:460px}
+.lb-table th,.lb-table td{padding:9px 10px;text-align:left;border-bottom:1px solid rgba(255,235,205,.1);vertical-align:middle}
+.lb-table th{font:700 11px var(--font-sans);text-transform:uppercase;letter-spacing:.08em;color:var(--gold);border-bottom-color:var(--border-strong)}
+.lb-table td.num,.lb-table th.num{text-align:right;font-family:var(--font-mono);font-variant-numeric:tabular-nums}
+.lb-table tr.is-my-team{background:rgba(255,217,143,.11)}
+.lb-table tr.is-clickable{cursor:pointer}
+.lb-table tr.is-clickable:hover{background:rgba(255,217,143,.08)}
+.rank-badge{display:inline-grid;place-items:center;min-width:26px;height:26px;padding:0 6px;border-radius:999px;font:700 12px var(--font-mono);background:rgba(255,255,255,.08);color:var(--cream-soft)}
+.rank-1{background:linear-gradient(135deg,#ffe7a8,#d89d3a);color:#3a140f}
+.rank-2{background:linear-gradient(135deg,#f0f0f0,#a9b0b8);color:#202428}
+.rank-3{background:linear-gradient(135deg,#e7b387,#9d5d33);color:#2b1106}
+.my-rank-strip{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:10px 0 4px}
+.my-rank-box{background:var(--surface-inset);border:1px solid var(--border);border-radius:12px;padding:10px 12px;text-align:center}
+.my-rank-box small{display:block;text-transform:uppercase;letter-spacing:.08em;font-size:10.5px}
+.my-rank-box strong{display:block;font:700 20px var(--font-serif);color:var(--gold);margin-top:2px;font-variant-numeric:tabular-nums}
+.star-row{display:flex;gap:8px;margin:8px 0 4px}
+.star-btn{width:42px;height:42px;margin:0;padding:0;font-size:20px;border-radius:10px;background:var(--surface-inset);color:var(--muted);border:1px solid var(--border)}
+.star-btn.on{background:rgba(255,217,143,.18);color:var(--gold);border-color:var(--gold)}
+.star-btn:hover{box-shadow:none;color:var(--gold)}
+textarea{resize:vertical;min-height:84px;line-height:1.45}
+.msg-item{padding:12px 13px;border-radius:12px;background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.08);margin-top:9px}
+.msg-item.is-open{border-color:var(--warn-border);background:rgba(73,46,18,.26)}
+.msg-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:6px}
+.msg-reply{margin-top:8px;padding:8px 11px;border-radius:9px;background:rgba(20,59,47,.42);border:1px solid var(--ok-border);font-size:13px;color:var(--cream)}
+.score-grid{display:grid;grid-template-columns:1.4fr .8fr .8fr;gap:8px;align-items:end}
+@media(max-width:640px){.score-grid{grid-template-columns:1fr 1fr}.score-grid > div:first-child{grid-column:1/-1}}
+.bottom-nav.cols-5{grid-template-columns:repeat(5,1fr)}
 
 /* Bottom Nav (mobile) */
 .bottom-nav{
@@ -538,12 +566,17 @@ const ICONS={
   phone:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.9v3a2 2 0 0 1-2.2 2A19.8 19.8 0 0 1 11.2 19a19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 2 .7 2.9a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.2-1.2a2 2 0 0 1 2.1-.5c.9.3 1.9.6 2.9.7a2 2 0 0 1 1.7 2z"/></svg>',
   grid:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>',
   users:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/></svg>',
-  scan:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M7 12h10"/></svg>'
+  scan:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M7 12h10"/></svg>',
+  trophy:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6M18 9h1.5a2.5 2.5 0 0 0 0-5H18M4 22h16M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22M18 2H6v7a6 6 0 0 0 12 0V2z"/></svg>',
+  help:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>'
 }
 
 let S,offset=0,stream,toastTimer,tab='student',qrUrl,loading=false,viewR=null,historyRound=null
 let viewMode='students',lastSync=null,syncErr='',videoDevices=[],camIndex=0,modalMode=null,modalRound=null
 let filterQ='',filterTeam='',filterStatus='all',scanCooldownUntil=0,scanTimer=null,acctTab='students'
+let voiceTab='help',fbRating=5
+const FB_CATS=['Overall','Problem Statements','Venue & Facilities','Mentors & Judging','Technical / Portal','Other']
+const HELP_TOPICS=['Technical','Problem Statement','Venue / Logistics','Team / Account','Rules / Judging','Other']
 modal.addEventListener('close',()=>{modalMode=null;modalRound=null})
 
 function notice(s){$('#toast').textContent=s;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('#toast').textContent='',4600)}
@@ -812,19 +845,54 @@ function student(){
     `,'student-attendance')}
 
     ${card(`
+      <div class="card-head"><h2>Leaderboard</h2><span class="status-pill ${S.leaderboard_visible?'live':'muted'}">${S.leaderboard_visible?'4-Round Eval':'Paused'}</span></div>
+      <div id="student-lb-wrap">${renderStudentLeaderboard()}</div>
+    `,'student-leaderboard')}
+
+    ${card(`
+      <div class="card-head"><div><h2>Help message box</h2><small>Reach organizers directly for any issue</small></div></div>
+      <div id="help-status" hidden></div>
+      <form id="help-form">
+        <label for="help-topic">Topic</label>
+        <select id="help-topic">${HELP_TOPICS.map(t=>`<option value="${esc(t)}">${esc(t)}</option>`).join('')}</select>
+        <label for="help-msg">Message</label>
+        <textarea id="help-msg" maxlength="800" required placeholder="Describe what you need help with (include table/block if relevant)…"></textarea>
+        <button type="submit" id="help-send-btn">Send help request</button>
+      </form>
+      <div id="my-help-list">${renderMyHelp()}</div>
+    `,'student-help')}
+
+    ${card(`
+      <div class="card-head"><div><h2>Event feedback</h2><small>Share your voice to help us improve ABHINAVA</small></div><span id="fb-count-pill" class="status-pill muted">${S.my_feedback_count?S.my_feedback_count+' sent':'Share'}</span></div>
+      <div id="fb-status" hidden></div>
+      <form id="fb-form">
+        <label>Rating</label>
+        <div class="star-row" role="group" aria-label="Rating out of 5">${[1,2,3,4,5].map(n=>`<button type="button" class="star-btn${n<=fbRating?' on':''}" data-star="${n}" aria-label="${n} star${n>1?'s':''}" aria-pressed="${n<=fbRating?'true':'false'}" onclick="setFbRating(${n})">★</button>`).join('')}</div>
+        <label for="fb-cat">Category</label>
+        <select id="fb-cat">${FB_CATS.map(c=>`<option value="${esc(c)}">${esc(c)}</option>`).join('')}</select>
+        <label for="fb-msg">Comments</label>
+        <textarea id="fb-msg" maxlength="800" required placeholder="Tell organizers what went well or what we should fix…"></textarea>
+        <button type="submit" id="fb-send-btn" class="alt">Submit feedback</button>
+      </form>
+    `,'student-feedback')}
+
+    ${card(`
       <h2>Participation certificate</h2>
       <p style="margin-top:8px">${S.released?'Your certificate is ready to download.':'Available automatically on 31 December 2026 at noon IST for everyone.'}</p>
       ${S.released?action('Download certificate',"fileGo('pdf','ABHINAVA.pdf')"):''}
     `,'student-certificate')}
 
-    <nav class="bottom-nav" aria-label="Student dashboard">
-      <button type="button" aria-current="page" onclick="dashNav('student-pass',this)">${ICONS.pass}<span>My pass</span></button>
+    <nav class="bottom-nav cols-5" aria-label="Student dashboard">
+      <button type="button" aria-current="page" onclick="dashNav('student-pass',this)">${ICONS.pass}<span>Pass</span></button>
       <button type="button" onclick="dashNav('student-attendance',this)">${ICONS.clock}<span>History</span></button>
-      <button type="button" onclick="dashNav('student-certificate',this)">${ICONS.award}<span>Certificate</span></button>
-      <button type="button" onclick="dashNav('emergency-card',this)">${ICONS.phone}<span>Emergency</span></button>
+      <button type="button" onclick="dashNav('student-leaderboard',this)">${ICONS.trophy}<span>Scores</span></button>
+      <button type="button" onclick="dashNav('student-help',this)">${ICONS.help}<span>Help</span></button>
+      <button type="button" onclick="dashNav('emergency-card',this)">${ICONS.phone}<span>SOS</span></button>
     </nav>
   </div>`
 
+  $('#help-form').onsubmit=sendHelp
+  $('#fb-form').onsubmit=sendFeedback
   if(round){
     const btn=$('#copy-manual')
     if(btn)btn.onclick=()=>copyText(S.code,btn)
@@ -834,6 +902,55 @@ function student(){
   }
 }
 
+function fmtScore(v){return v===null||v===undefined?'—':Number(v).toString()}
+function rankCell(r){const cls=r<=3?'rank-badge rank-'+r:'rank-badge';return `<span class="${cls}">${r}</span>`}
+function renderStudentLeaderboard(){
+  if(!S.leaderboard_visible)return '<p class="note-banner" style="margin:6px 0 0">Leaderboard is temporarily paused by organizers. Check back soon.</p>'
+  const list=S.leaderboard||[]
+  if(!list.length)return '<p style="margin:6px 0 0"><small>No teams scored yet.</small></p>'
+  const mine=list.find(x=>x.team===S.user.team)
+  const strip=mine?`<div class="my-rank-strip"><div class="my-rank-box"><small>Team Rank</small><strong>#${mine.rank}</strong></div><div class="my-rank-box"><small>Total Score</small><strong>${fmtScore(mine.total)}</strong></div><div class="my-rank-box"><small>Teams</small><strong>${list.length}</strong></div></div>`:''
+  const rows=list.map(x=>`<tr class="${x.team===S.user.team?'is-my-team':''}"><td>${rankCell(x.rank)}</td><td><strong>${esc(x.team)}</strong>${x.team===S.user.team?' <small style="color:var(--gold)">(You)</small>':''}</td><td class="num">${fmtScore(x.r1)}</td><td class="num">${fmtScore(x.r2)}</td><td class="num">${fmtScore(x.r3)}</td><td class="num">${fmtScore(x.r4)}</td><td class="num"><strong>${fmtScore(x.total)}</strong></td></tr>`).join('')
+  return strip+`<div class="lb-wrap"><table class="lb-table"><thead><tr><th>Rank</th><th>Team</th><th class="num">R1</th><th class="num">R2</th><th class="num">R3</th><th class="num">R4</th><th class="num">Total</th></tr></thead><tbody>${rows}</tbody></table></div>`
+}
+function renderMyHelp(){
+  const items=S.my_help||[]
+  if(!items.length)return ''
+  return '<div class="divider"></div><h3 style="margin:0 0 4px">My requests ('+items.length+')</h3>'+items.map(m=>`<div class="msg-item ${m.status==='open'?'is-open':''}"><div class="msg-head"><strong>${esc(m.topic)}</strong><span class="status-pill ${m.status==='open'?'pending':'live'}">${m.status==='open'?'Open':'Resolved'}</span></div><p style="margin:0;font-size:13.5px">${esc(m.message)}</p><small style="display:block;margin-top:5px">${esc(fullStamp(m.stamp))}</small>${m.reply?`<div class="msg-reply"><strong style="color:var(--ok-fg)">Organizer reply:</strong> ${esc(m.reply)}</div>`:''}</div>`).join('')
+}
+function setFbRating(n){
+  fbRating=n
+  document.querySelectorAll('.star-btn').forEach(b=>{const v=+b.dataset.star,on=v<=n;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on?'true':'false')})
+}
+async function sendHelp(e){
+  e.preventDefault()
+  const st=$('#help-status'),btn=$('#help-send-btn'),msg=$('#help-msg').value.trim(),topic=$('#help-topic').value
+  st.hidden=true;st.className='err'
+  if(msg.length<3){st.textContent='Please write at least 3 characters';st.hidden=false;return}
+  btn.disabled=true;btn.textContent='Sending…'
+  try{
+    await api('help',{topic,message:msg})
+    $('#help-msg').value=''
+    st.className='ok-box';st.textContent='Help request sent to organizers.';st.hidden=false
+    await refresh(true)
+  }catch(ex){st.textContent=ex.message;st.hidden=false}
+  finally{const b=$('#help-send-btn');if(b){b.disabled=false;b.textContent='Send help request'}}
+}
+async function sendFeedback(e){
+  e.preventDefault()
+  const st=$('#fb-status'),btn=$('#fb-send-btn'),msg=$('#fb-msg').value.trim(),cat=$('#fb-cat').value
+  st.hidden=true;st.className='err'
+  if(msg.length<3){st.textContent='Please write at least 3 characters';st.hidden=false;return}
+  btn.disabled=true;btn.textContent='Submitting…'
+  try{
+    await api('feedback',{rating:fbRating,category:cat,message:msg})
+    $('#fb-msg').value=''
+    st.className='ok-box';st.textContent='Thank you! Your feedback has been shared with the organizers.';st.hidden=false
+    await refresh(true)
+  }catch(ex){st.textContent=ex.message;st.hidden=false}
+  finally{const b=$('#fb-send-btn');if(b){b.disabled=false;b.textContent='Submit feedback'}}
+}
+
 function dashNav(id,button){
   document.querySelectorAll('.bottom-nav button').forEach(x=>x.removeAttribute('aria-current'))
   button.setAttribute('aria-current','page')
@@ -841,7 +958,7 @@ function dashNav(id,button){
 }
 function staffBottomNav(admin){
   const items=admin
-    ?[['overview-panel',ICONS.grid,'Overview'],['corrections-panel',ICONS.clock,'Audit'],['students-panel',ICONS.users,'Students'],['emergency-card',ICONS.phone,'Contacts']]
+    ?[['overview-panel',ICONS.grid,'Overview'],['scores-panel',ICONS.trophy,'Scores'],['voice-panel',ICONS.help,'Voice'],['students-panel',ICONS.users,'Students']]
     :[['scanner-panel',ICONS.scan,'Scanner'],['history-panel',ICONS.clock,'History'],['students-panel',ICONS.users,'Students'],['emergency-card',ICONS.phone,'Emergency']]
   return `<nav class="bottom-nav" aria-label="${admin?'Admin':'Volunteer'} dashboard">${items.map((x,i)=>`<button type="button" ${!i?'aria-current="page"':''} onclick="dashNav('${x[0]}',this)">${x[1]}<span>${x[2]}</span></button>`).join('')}</nav>`
 }
@@ -993,6 +1110,141 @@ function correctionsCard(){
   const items=S.corrections||[]
   const body=items.length?`<div class="corr-wrap"><table class="corr-table"><thead><tr><th>Student</th><th>Round</th><th>Status</th><th>Admin / Time (IST)</th><th>Reason</th></tr></thead><tbody>${items.map(c=>`<tr><td><strong>${esc(c.student_name||'—')}</strong><br><small>${esc(c.student_roll||'')} · ${esc(c.team||'')}</small></td><td style="font-family:var(--font-mono)">R0${c.r}</td><td><span class="status-pill ${c.present?'live':'off'}">${c.present?'Present':'Absent'}</span></td><td>${esc(c.admin_email||'—')}<br><small>${esc(fullStamp(c.stamp))}</small></td><td>${esc(c.reason||'')}</td></tr>`).join('')}</tbody></table></div>`:'<p style="margin:6px 0 0"><small>No attendance corrections recorded yet.</small></p>'
   return card(`<div class="card-head"><div><h2>Correction history</h2><small>Latest ${items.length} audit entries · Full log also in Excel export</small></div></div>${body}`,'corrections-panel')
+}
+
+function renderAdminLeaderboard(){
+  const list=S.leaderboard||[]
+  if(!list.length)return '<p style="margin:8px 0 0"><small>Add or import students to begin entering team evaluation scores.</small></p>'
+  const rows=list.map(x=>{
+    const tip=Object.keys(x.notes||{}).length?` title="${esc(Object.entries(x.notes).map(([k,v])=>k.toUpperCase()+': '+v).join(' | '))}"`:''
+    return `<tr class="is-clickable" data-team="${esc(x.team)}"${tip}><td>${rankCell(x.rank)}</td><td><strong>${esc(x.team)}</strong><br><small>${x.members||0} members</small></td><td class="num">${fmtScore(x.r1)}</td><td class="num">${fmtScore(x.r2)}</td><td class="num">${fmtScore(x.r3)}</td><td class="num">${fmtScore(x.r4)}</td><td class="num"><strong>${fmtScore(x.total)}</strong></td></tr>`
+  }).join('')
+  return `<div class="lb-wrap"><table class="lb-table"><thead><tr><th>Rank</th><th>Team</th><th class="num">R1</th><th class="num">R2</th><th class="num">R3</th><th class="num">R4</th><th class="num">Total</th></tr></thead><tbody>${rows}</tbody></table></div><small style="display:block;margin-top:6px">Click any team row to load it into the score form.</small>`
+}
+function scoresAdminCard(){
+  if(S.user.role!=='admin')return ''
+  const teams=[...new Set((S.leaderboard||[]).map(x=>x.team))].sort((a,b)=>a.localeCompare(b))
+  const vis=Boolean(S.leaderboard_visible)
+  return card(`
+    <div class="card-head">
+      <div><h2>Evaluation scores & leaderboard</h2><small>4-round judging (R1, R2, R3, R4)</small></div>
+      <button type="button" class="alt sm" onclick="toggleLeaderboard(${!vis})">${vis?'Visible to students · Hide':'Hidden · Show'}</button>
+    </div>
+    <form id="score-form">
+      <div class="score-grid">
+        <div>
+          <label for="sc-team" style="margin-top:4px">Team</label>
+          <select id="sc-team" required><option value="">Choose team</option>${teams.map(t=>`<option value="${esc(t)}">${esc(t)}</option>`).join('')}</select>
+        </div>
+        <div>
+          <label for="sc-round" style="margin-top:4px">Round</label>
+          <select id="sc-round"><option value="1">R1</option><option value="2">R2</option><option value="3">R3</option><option value="4">R4</option></select>
+        </div>
+        <div>
+          <label for="sc-val" style="margin-top:4px">Score</label>
+          <input id="sc-val" type="number" step="0.01" min="0" max="1000" placeholder="0–1000">
+        </div>
+      </div>
+      <label for="sc-note">Judge note (optional)</label>
+      <input id="sc-note" maxlength="240" placeholder="Short internal note (not shown on student leaderboard)">
+      <div style="display:grid;grid-template-columns:1fr auto;gap:8px;margin-top:6px">
+        <button type="submit">Save score</button>
+        <button type="button" class="alt" onclick="clearScore()">Clear round</button>
+      </div>
+    </form>
+    <div id="admin-lb-wrap">${renderAdminLeaderboard()}</div>
+  `,'scores-panel')
+}
+function bindAdminLeaderboardClicks(){
+  const wrap=$('#admin-lb-wrap');if(!wrap)return
+  wrap.querySelectorAll('tr[data-team]').forEach(tr=>tr.onclick=()=>{
+    const sel=$('#sc-team');if(!sel)return
+    sel.value=tr.dataset.team
+    const rn=Number($('#sc-round')?.value||1)
+    const entry=(S.leaderboard||[]).find(x=>x.team===tr.dataset.team)
+    if(entry){
+      const val=entry['r'+rn]
+      $('#sc-val').value=val===null||val===undefined?'':val
+      $('#sc-note').value=entry.notes?.['r'+rn]||''
+    }
+    $('#sc-val')?.focus({preventScroll:true})
+  })
+}
+async function saveScore(e){
+  e.preventDefault()
+  const team=$('#sc-team').value,round=Number($('#sc-round').value),raw=$('#sc-val').value.trim(),note=$('#sc-note').value.trim()
+  if(!team)return notice('Choose a team first')
+  if(raw==='')return notice('Enter a score or click Clear round')
+  await api('score',{team,round,score:Number(raw),note})
+  notice('Saved R'+round+' score for '+team)
+  await refresh(true)
+}
+async function clearScore(){
+  const team=$('#sc-team').value,round=Number($('#sc-round').value)
+  if(!team)return notice('Choose a team first')
+  if(!confirm('Clear R'+round+' score for '+team+'?'))return
+  await api('score',{team,round,score:null,note:''})
+  $('#sc-val').value='';$('#sc-note').value=''
+  notice('Cleared R'+round+' score for '+team)
+  await refresh(true)
+}
+async function toggleLeaderboard(visible){
+  await api('leaderboard/toggle',{visible})
+  await refresh(true)
+  notice(visible?'Leaderboard is now visible to students':'Leaderboard hidden from students')
+}
+
+function renderAdminHelpList(){
+  const items=S.help_list||[]
+  if(!items.length)return '<p style="margin:8px 0 0"><small>No help requests from participants yet.</small></p>'
+  return items.map(m=>`
+    <div class="msg-item ${m.status==='open'?'is-open':''}">
+      <div class="msg-head">
+        <div><strong>${esc(m.name)}</strong> <small>· ${esc(m.team)}</small> <span class="status-pill muted" style="margin-left:4px">${esc(m.topic)}</span></div>
+        <span class="status-pill ${m.status==='open'?'pending':'live'}">${m.status==='open'?'Open':'Resolved'}</span>
+      </div>
+      <p style="margin:0 0 6px;font-size:13.5px">${esc(m.message)}</p>
+      <small>${esc(fullStamp(m.stamp))}${m.replied_by?' · Handled by '+esc(m.replied_by):''}</small>
+      <div style="display:grid;grid-template-columns:1fr auto;gap:8px;margin-top:8px">
+        <input id="hr-${m.id}" maxlength="600" placeholder="Optional reply shown to participant…" value="${esc(m.reply||'')}">
+        <button type="button" class="${m.status==='open'?'':'alt '}sm" onclick="replyHelp(${m.id},'${m.status==='open'?'resolved':'open'}')">${m.status==='open'?'Resolve & reply':'Reopen'}</button>
+      </div>
+    </div>`).join('')
+}
+function renderAdminFeedbackList(){
+  const items=S.feedback_list||[]
+  if(!items.length)return '<p style="margin:8px 0 0"><small>No participant feedback submitted yet.</small></p>'
+  return items.map(f=>`
+    <div class="msg-item">
+      <div class="msg-head">
+        <div><strong>${esc(f.name)}</strong> <small>· ${esc(f.team)}</small> <span class="status-pill muted" style="margin-left:4px">${esc(f.category)}</span></div>
+        <span style="color:var(--gold);letter-spacing:1px" aria-label="${f.rating} out of 5">${'★'.repeat(f.rating)}${'☆'.repeat(5-f.rating)}</span>
+      </div>
+      <p style="margin:0 0 4px;font-size:13.5px">${esc(f.message)}</p>
+      <small>${esc(fullStamp(f.stamp))}</small>
+    </div>`).join('')
+}
+function voiceAdminCard(){
+  if(S.user.role!=='admin')return ''
+  const openCnt=S.help_open_count||0,fbCnt=S.feedback_count||0,fbAvg=S.feedback_avg
+  const isHelp=voiceTab==='help'
+  return card(`
+    <div class="card-head">
+      <div><h2>Participant voice</h2><small>Help requests & feedback from teams</small></div>
+      <span class="status-pill ${openCnt?'pending':'live'}">${openCnt} open</span>
+    </div>
+    <div class="tabs" style="margin-top:4px">
+      ${action('Help inbox ('+openCnt+')',"voiceTab='help';staff()",!isHelp)}
+      ${action('Feedback ('+fbCnt+(fbAvg!==null?' · ★ '+fbAvg:'')+')',"voiceTab='feedback';staff()",isHelp)}
+    </div>
+    ${isHelp?`<div id="admin-help-wrap">${renderAdminHelpList()}</div>`:`<div id="admin-fb-wrap">${renderAdminFeedbackList()}</div>`}
+  `,'voice-panel')
+}
+async function replyHelp(id,status){
+  const reply=$('#hr-'+id)?.value||''
+  await api('help/reply',{id,status,reply})
+  await refresh(true)
+  notice(status==='resolved'?'Marked resolved':'Help request reopened')
 }
 
 function showCredential(title,name,email,pw){
@@ -1259,7 +1511,7 @@ function staff(){
     </div>
     <div class="grid-staff">
       <div>${leftHtml}</div>
-      <div>${volHistHtml}${overviewHtml}${admin?correctionsCard():''}${schedule()}</div>
+      <div>${volHistHtml}${overviewHtml}${admin?scoresAdminCard():''}${admin?voiceAdminCard():''}${admin?correctionsCard():''}${schedule()}</div>
     </div>`
 
   for(const id of openIds){const el=document.getElementById(id);if(el)el.open=true}
@@ -1267,6 +1519,9 @@ function staff(){
     loadContact()
     const sf=$('#add-student-form');if(sf)sf.onsubmit=addStudent
     const af=$('#add-staff-form');if(af)af.onsubmit=volunteer
+    const scf=$('#score-form');if(scf)scf.onsubmit=saveScore
+    const scr=$('#sc-round');if(scr)scr.onchange=()=>{const t=$('#sc-team')?.value,e=(S.leaderboard||[]).find(x=>x.team===t);if(e){const v=e['r'+scr.value];$('#sc-val').value=v===null||v===undefined?'':v;$('#sc-note').value=e.notes?.['r'+scr.value]||''}}
+    bindAdminLeaderboardClicks()
   }
   if(S.r)$('#code-form').onsubmit=e=>{e.preventDefault();lookup($('#code').value)}
   $('#pw-form').onsubmit=changePassword
@@ -1452,13 +1707,19 @@ async function refresh(force=false,silent=false){
       if(w){w.textContent='Round changed or closed. Close this dialog and scan again.';w.hidden=false}
       if(m)m.disabled=true
     }
-    if(!force&&old&&old.user?.id===S.user?.id&&old.r===S.r&&old.released===S.released&&JSON.stringify(old.contacts)===JSON.stringify(S.contacts)){
+    if(!force&&old&&old.user?.id===S.user?.id&&old.r===S.r&&old.released===S.released&&old.session_mode===S.session_mode&&old.leaderboard_visible===S.leaderboard_visible&&JSON.stringify(old.contacts)===JSON.stringify(S.contacts)){
       if(!S.user)return
       if(S.rows){
         const sd=$('#staff-dir');if(sd&&S.staff_list)sd.innerHTML=staffDirectory()
         const cp=$('#corrections-panel');if(cp&&S.user.role==='admin')cp.outerHTML=correctionsCard()
+        const alw=$('#admin-lb-wrap');if(alw&&S.user.role==='admin'){alw.innerHTML=renderAdminLeaderboard();bindAdminLeaderboardClicks()}
+        const afw=$('#admin-fb-wrap');if(afw&&S.user.role==='admin')afw.innerHTML=renderAdminFeedbackList()
+        const ahw=$('#admin-help-wrap');if(ahw&&S.user.role==='admin'&&!ahw.contains(document.activeElement))ahw.innerHTML=renderAdminHelpList()
         updateSyncBar();renderVolunteerHistory();list();return
       }
+      const slw=$('#student-lb-wrap');if(slw)slw.innerHTML=renderStudentLeaderboard()
+      const mhl=$('#my-help-list');if(mhl)mhl.innerHTML=renderMyHelp()
+      const fcp=$('#fb-count-pill');if(fcp&&S.my_feedback_count)fcp.textContent=S.my_feedback_count+' sent'
       if(JSON.stringify(S.team)===JSON.stringify(old.team)&&JSON.stringify(S.history)===JSON.stringify(old.history))return
     }
     if(modal.open&&modalMode!=='cred'&&modalMode!=='lookup')modal.close()

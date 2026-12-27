@@ -48,9 +48,12 @@ class PortalVolunteerTests(unittest.TestCase):
             c.execute("delete from users where role='student' and email not in ('rahul@example.com','priya@example.com','arjun@example.com','sneha@example.com')")
             c.execute("delete from passes where uid not in (select id from users)")
             c.execute("delete from corrections")
+            c.execute("delete from scores")
+            c.execute("delete from feedback")
+            c.execute("delete from help_messages")
             c.execute("update users set active=1, name='ISTE Volunteer' where email='scan@iste.local'")
             c.execute("update users set pw=? where email='scan@iste.local'", (self.portal.password('preview26'),))
-            c.execute("update config set practice=1, released=0, manual_mode='auto', manual_round=0")
+            c.execute("update config set practice=1, released=0, manual_mode='auto', manual_round=0, leaderboard_visible=1")
 
     def post(self, path, data=None, cookie='', origin=None, raw=None, headers=None):
         body = raw if raw is not None else json.dumps(data if data is not None else {}).encode()
@@ -629,6 +632,85 @@ class PortalVolunteerTests(unittest.TestCase):
         self.assertEqual(cnt, 1)
         st, _, _, _ = self.login('pw.student@college.edu', 'SecretTeamPW!', 'student')
         self.assertEqual(st, 200)
+
+    def test_evaluation_scores_leaderboard_feedback_and_help_box(self):
+        _, _, rahul_cookie, _ = self.login('rahul@example.com', 'Code Titans', 'student')
+        _, _, vol_cookie, _ = self.login('scan@iste.local', 'preview26', 'staff')
+        _, _, admin_cookie, _ = self.login('admin@iste.local', 'preview26', 'staff')
+
+        # Add two more teams so we can verify tie ranking (1, 1, 3)
+        self.post('/student/add', {'name': 'Aarav', 'email': 'aarav@c.edu', 'team': 'Beta Bots'}, cookie=admin_cookie)
+        self.post('/student/add', {'name': 'Diya', 'email': 'diya@c.edu', 'team': 'Gamma Grid'}, cookie=admin_cookie)
+        _, _, diya_cookie, _ = self.login('diya@c.edu', 'Gamma Grid', 'student')
+
+        # Role isolation checks
+        for path, payload in [
+            ('/score', {'team': 'Code Titans', 'round': 1, 'score': 10}),
+            ('/leaderboard/toggle', {'visible': False}),
+            ('/help/reply', {'id': 1, 'status': 'resolved', 'reply': 'hi'}),
+        ]:
+            self.assertEqual(self.post(path, payload, cookie=rahul_cookie)[0], 400)
+            self.assertEqual(self.post(path, payload, cookie=vol_cookie)[0], 400)
+        self.assertEqual(self.post('/feedback', {'rating': 5, 'category': 'Overall', 'message': 'Nice!'}, cookie=vol_cookie)[0], 400)
+        self.assertEqual(self.post('/help', {'topic': 'Technical', 'message': 'Need help'}, cookie=vol_cookie)[0], 400)
+
+        # Enter 4-round scores including decimals and a tie
+        self.assertEqual(self.post('/score', {'team': 'Code Titans', 'round': 1, 'score': 20.5, 'note': 'Strong idea'}, cookie=admin_cookie)[0], 200)
+        self.assertEqual(self.post('/score', {'team': 'Code Titans', 'round': 2, 'score': 19.5}, cookie=admin_cookie)[0], 200)
+        self.assertEqual(self.post('/score', {'team': 'Code Titans', 'round': 3, 'score': 10}, cookie=admin_cookie)[0], 200)
+        self.assertEqual(self.post('/score', {'team': 'Code Titans', 'round': 4, 'score': 5}, cookie=admin_cookie)[0], 200)
+        self.assertEqual(self.post('/score', {'team': 'Beta Bots', 'round': 1, 'score': 55}, cookie=admin_cookie)[0], 200)
+        self.assertEqual(self.post('/score', {'team': 'Gamma Grid', 'round': 1, 'score': 30}, cookie=admin_cookie)[0], 200)
+        # Reject unknown team & out-of-range score
+        self.assertEqual(self.post('/score', {'team': 'No Such Team', 'round': 1, 'score': 10}, cookie=admin_cookie)[0], 400)
+        self.assertEqual(self.post('/score', {'team': 'Code Titans', 'round': 1, 'score': 1001}, cookie=admin_cookie)[0], 400)
+
+        # Student sees leaderboard with ties ranked 1, 1, 3 and NO admin notes
+        _, sstate, _ = self.post('/state', {}, cookie=rahul_cookie)
+        self.assertTrue(sstate['leaderboard_visible'])
+        lb = {x['team']: x for x in sstate['leaderboard']}
+        self.assertEqual((lb['Beta Bots']['rank'], lb['Beta Bots']['total']), (1, 55.0))
+        self.assertEqual((lb['Code Titans']['rank'], lb['Code Titans']['total']), (1, 55.0))
+        self.assertEqual((lb['Gamma Grid']['rank'], lb['Gamma Grid']['total']), (3, 30.0))
+        self.assertNotIn('notes', lb['Code Titans'])
+
+        # Admin toggles leaderboard hidden -> student gets empty list, admin still sees full list
+        self.assertEqual(self.post('/leaderboard/toggle', {'visible': False}, cookie=admin_cookie)[0], 200)
+        _, s_hidden, _ = self.post('/state', {}, cookie=rahul_cookie)
+        self.assertFalse(s_hidden['leaderboard_visible'])
+        self.assertEqual(s_hidden['leaderboard'], [])
+        _, a_still, _ = self.post('/state', {}, cookie=admin_cookie)
+        self.assertEqual(len(a_still['leaderboard']), 3)
+        self.assertEqual(a_still['leaderboard'][1]['notes']['r1'], 'Strong idea')
+
+        # Feedback submission & validation
+        self.assertEqual(self.post('/feedback', {'rating': 6, 'category': 'Overall', 'message': 'Too high'}, cookie=rahul_cookie)[0], 400)
+        self.assertEqual(self.post('/feedback', {'rating': 5, 'category': 'Overall', 'message': 'Smooth check-in experience!'}, cookie=rahul_cookie)[0], 200)
+        _, a_fb, _ = self.post('/state', {}, cookie=admin_cookie)
+        self.assertEqual(a_fb['feedback_count'], 1)
+        self.assertEqual(a_fb['feedback_avg'], 5.0)
+
+        # Help message box: private per student + admin reply/resolve
+        st, hres, _ = self.post('/help', {'topic': 'Technical', 'message': '=1+1 Wi-Fi issue at table 4'}, cookie=rahul_cookie)
+        self.assertEqual(st, 200)
+        _, diya_state, _ = self.post('/state', {}, cookie=diya_cookie)
+        self.assertEqual(len(diya_state['my_help']), 0)
+        self.assertEqual(self.post('/help/reply', {'id': hres['id'], 'status': 'resolved', 'reply': 'Volunteer on the way'}, cookie=admin_cookie)[0], 200)
+        _, r_state, _ = self.post('/state', {}, cookie=rahul_cookie)
+        self.assertEqual(r_state['my_help'][0]['status'], 'resolved')
+        self.assertEqual(r_state['my_help'][0]['reply'], 'Volunteer on the way')
+
+        # Clear a round score and verify Excel export includes all new sheets safely
+        self.assertEqual(self.post('/score', {'team': 'Code Titans', 'round': 4, 'score': None}, cookie=admin_cookie)[0], 200)
+        st, body, _ = self.post_response('/export', {}, cookie=admin_cookie)
+        self.assertEqual(st, 200)
+        book = self.portal.openpyxl.load_workbook(io.BytesIO(body), read_only=True, data_only=False)
+        for name in ('Attendance IST', 'Corrections', 'Evaluation Scores', 'Feedback', 'Help Messages'):
+            self.assertIn(name, book.sheetnames)
+        hm_rows = list(book['Help Messages'].iter_rows(min_row=2))
+        self.assertEqual(hm_rows[0][5].value, '=1+1 Wi-Fi issue at table 4')
+        self.assertEqual(hm_rows[0][5].data_type, 's')
+        book.close()
 
 
 if __name__ == '__main__':
