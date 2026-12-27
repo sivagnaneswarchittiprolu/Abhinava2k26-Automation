@@ -1,0 +1,1494 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ABHINAVA 2K26 · ISTE Attendance Portal</title>
+<style>
+:root{
+  --bg:#19080b;
+  --bg-deep:#250c10;
+  --accent-red:#7d150a;
+  --surface:rgba(46,19,19,.88);
+  --surface-strong:#2e1213;
+  --surface-inset:#1f0b0d;
+  --border:rgba(209,153,95,.28);
+  --border-strong:rgba(232,181,116,.52);
+  --cream:#fff3da;
+  --cream-soft:#e4cab0;
+  --muted:#c9ab91;
+  --gold:#ffd98f;
+  --gold-deep:#e7b762;
+  --ink-dark:#3a140f;
+  --ink-sub:#6e4332;
+  --ok-bg:#143b2f;
+  --ok-fg:#86f0be;
+  --ok-border:rgba(134,240,190,.35);
+  --warn-bg:#492e12;
+  --warn-fg:#ffd27d;
+  --warn-border:rgba(255,210,125,.35);
+  --err-bg:#581715;
+  --err-fg:#ffc3b8;
+  --err-border:rgba(235,120,104,.55);
+  --radius-lg:22px;
+  --radius-md:14px;
+  --radius-sm:10px;
+  --shadow:0 18px 46px rgba(8,2,3,.42);
+  --font-serif:Georgia,"Times New Roman",serif;
+  --font-sans:"Segoe UI",system-ui,-apple-system,Roboto,sans-serif;
+  --font-mono:ui-monospace,SFMono-Regular,Consolas,monospace;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{background:var(--bg);color-scheme:dark;scroll-behavior:smooth}
+body{
+  margin:0 auto;min-height:100vh;max-width:1320px;padding:14px clamp(14px,3.2vw,36px) 72px;
+  color:var(--cream);font:15px/1.55 var(--font-sans);position:relative;isolation:isolate;
+  overflow-x:hidden;background:transparent;
+}
+body::before,body::after{content:"";position:fixed;inset:-25%;pointer-events:none;z-index:-1}
+body::before{
+  background:
+    radial-gradient(ellipse 52% 48% at 78% 22%,rgba(132,22,9,.88) 0%,rgba(53,12,15,.65) 48%,var(--bg) 100%);
+  animation:burgundyDrift 18s ease-in-out infinite;
+}
+body::after{
+  background:
+    radial-gradient(ellipse 42% 38% at 18% 82%,rgba(132,22,9,.6) 0%,rgba(132,22,9,0) 70%),
+    radial-gradient(ellipse 28% 24% at 62% 8%,rgba(231,183,98,.08) 0%,rgba(231,183,98,0) 70%);
+  animation:emberDrift 20s ease-in-out infinite;
+}
+@keyframes burgundyDrift{
+  0%,100%{transform:translate3d(3%,-3%,0)}
+  50%{transform:translate3d(-7%,5%,0)}
+}
+@keyframes emberDrift{
+  0%,100%{transform:translate3d(-3%,4%,0);opacity:.55}
+  50%{transform:translate3d(7%,-3%,0);opacity:.32}
+}
+@media(prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  body::before,body::after{animation:none}
+  *{transition:none!important;animation:none!important}
+}
+
+h1,h2,h3,.serif{font-family:var(--font-serif);letter-spacing:-.01em;margin:0}
+h1{font-size:clamp(30px,4.5vw,46px);line-height:1.08;color:var(--cream)}
+h2{font-size:clamp(20px,2.2vw,24px);line-height:1.2;color:var(--cream)}
+h3{font-size:17px;line-height:1.25;color:var(--gold)}
+p{margin:0 0 12px;color:var(--cream-soft)}
+small,label{color:var(--muted);font-size:13px}
+label{display:block;margin:14px 0 6px;font-weight:600;color:var(--cream-soft)}
+strong{font-weight:700}
+em{font-style:normal;color:var(--gold)}
+a{color:inherit;text-decoration:none}
+
+/* Header */
+header{
+  position:sticky;top:10px;z-index:20;
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+  padding:8px 12px 8px 14px;margin-bottom:26px;
+  background:rgba(30,11,14,.86);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
+  border:1px solid var(--border-strong);border-radius:999px;
+  box-shadow:0 10px 30px rgba(8,2,3,.45);
+}
+.brand-wrap{display:flex;align-items:center;gap:10px;min-width:0;cursor:pointer}
+.brand{width:106px;height:36px;object-fit:cover;border-radius:999px;display:block;border:1px solid rgba(255,217,143,.28)}
+.brand-year{font:700 15px var(--font-serif);letter-spacing:.08em;color:var(--gold);white-space:nowrap}
+.pill{display:flex;align-items:center;gap:2px}
+.pill button{
+  background:transparent;color:var(--cream-soft);border:0;width:auto;margin:0;
+  padding:9px 16px;font:600 14px var(--font-sans);border-radius:999px;cursor:pointer;
+  transition:background .2s,color .2s;
+}
+.pill button:hover,.pill button[aria-current]{background:var(--gold);color:var(--ink-dark)}
+#right{display:flex;align-items:center;gap:8px;flex-shrink:0}
+header button{width:auto;margin:0;padding:8px 15px;font-size:13px;border-radius:999px}
+#toggle{display:none;background:rgba(255,217,143,.1);color:var(--gold);border:1px solid var(--border);padding:7px 11px;font-size:18px;line-height:1}
+
+/* Chips & Badges */
+.tag{
+  display:inline-flex;align-items:center;gap:7px;
+  font:700 11px/1 var(--font-sans);letter-spacing:.14em;text-transform:uppercase;color:var(--gold);
+}
+.status-pill{
+  display:inline-flex;align-items:center;gap:6px;white-space:nowrap;
+  padding:5px 11px;border-radius:999px;font:700 11px/1 var(--font-sans);letter-spacing:.05em;text-transform:uppercase;
+  border:1px solid var(--border);background:rgba(255,217,143,.1);color:var(--gold);
+}
+.status-pill.live{background:var(--ok-bg);color:var(--ok-fg);border-color:var(--ok-border)}
+.status-pill.live::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--ok-fg);box-shadow:0 0 0 3px rgba(134,240,190,.2)}
+.status-pill.pending{background:var(--warn-bg);color:var(--warn-fg);border-color:var(--warn-border)}
+.status-pill.off{background:var(--err-bg);color:var(--err-fg);border-color:var(--err-border)}
+.status-pill.muted{background:rgba(255,255,255,.06);color:var(--muted);border-color:rgba(255,255,255,.12)}
+
+/* Cards & layout */
+.card{
+  background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);
+  padding:clamp(18px,2.6vw,26px);margin-bottom:18px;box-shadow:var(--shadow);
+  min-width:0;position:relative;
+  background-image:linear-gradient(180deg,rgba(255,222,158,.035) 0%,rgba(255,222,158,0) 42%);
+}
+.card-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px;flex-wrap:wrap}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:start}
+.grid-staff{display:grid;grid-template-columns:minmax(310px,420px) minmax(0,1fr);gap:20px;align-items:start}
+.row{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+  padding:12px 0;border-bottom:1px solid rgba(255,235,205,.1);overflow-wrap:anywhere;
+}
+.row:last-child{border-bottom:0}
+.row-right{text-align:right;flex-shrink:0}
+.divider{height:1px;background:rgba(255,235,205,.12);margin:16px 0}
+
+/* Form controls & buttons */
+input,select,button,textarea{font:inherit;border-radius:var(--radius-sm);width:100%;min-width:0}
+input,select,textarea{
+  padding:12px 14px;background:var(--surface-inset);color:var(--cream);
+  border:1px solid rgba(209,153,95,.36);transition:border-color .18s,box-shadow .18s;
+}
+input::placeholder{color:#9a7b63}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--gold);box-shadow:0 0 0 3px rgba(255,217,143,.2)}
+button{
+  padding:12px 18px;font-weight:700;border:0;cursor:pointer;margin:8px 0;
+  background:linear-gradient(180deg,#ffe4a8 0%,#f2c46d 100%);color:var(--ink-dark);
+  transition:transform .1s,filter .18s,box-shadow .18s;
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;
+}
+button:hover:not(:disabled){filter:brightness(1.06);box-shadow:0 6px 18px rgba(231,183,98,.24)}
+button:active:not(:disabled){transform:translateY(1px)}
+button:disabled{opacity:.52;cursor:not-allowed}
+button.alt{
+  background:rgba(82,33,31,.72);color:var(--cream);
+  border:1px solid rgba(209,153,95,.42);font-weight:600;
+}
+button.alt:hover:not(:disabled){background:rgba(105,43,40,.9);box-shadow:none}
+button.ghost{
+  background:transparent;color:var(--gold);border:1px solid transparent;padding:6px 10px;width:auto;margin:0;font-size:13px;
+}
+button.ghost:hover{background:rgba(255,217,143,.1);box-shadow:none}
+button.sm{width:auto;margin:0;padding:7px 12px;font-size:12px;border-radius:8px}
+button:focus-visible,summary:focus-visible,a:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.tabs{
+  display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;margin:14px 0 12px;
+  background:var(--surface-inset);border:1px solid var(--border);border-radius:12px;
+}
+.tabs button{margin:0;padding:9px 10px;font-size:13px;border-radius:9px;border:0}
+.tabs button.alt{background:transparent;color:var(--muted)}
+.tabs button.alt:hover{color:var(--cream);background:rgba(255,255,255,.05)}
+
+.pw-wrap{position:relative}
+.pw-wrap input{padding-right:70px}
+.pw-toggle{
+  position:absolute;right:6px;top:50%;transform:translateY(-50%);width:auto;margin:0;
+  padding:6px 10px;font-size:12px;border-radius:7px;
+  background:rgba(82,33,31,.9);color:var(--gold);border:1px solid var(--border);
+}
+
+/* Alerts & Toast */
+.err,.ok-box,.note-banner{
+  border-radius:11px;padding:10px 14px;margin:12px 0;font-size:13.5px;line-height:1.45;
+}
+.err{background:var(--err-bg);border:1px solid var(--err-border);color:var(--err-fg)}
+.ok-box{background:var(--ok-bg);border:1px solid var(--ok-border);color:var(--ok-fg)}
+.note-banner{background:var(--warn-bg);border:1px solid var(--warn-border);color:var(--warn-fg)}
+#toast{
+  position:fixed;bottom:24px;left:50%;transform:translateX(-50%);z-index:60;
+  background:#fff4db;color:var(--ink-dark);font-weight:650;font-size:14px;
+  border-radius:14px;padding:12px 20px;box-shadow:0 14px 36px rgba(0,0,0,.45);
+  border:1px solid var(--gold-deep);width:max-content;max-width:92vw;
+}
+#toast:empty{display:none}
+
+/* Dialogs */
+dialog{
+  width:min(440px,94vw);background:linear-gradient(160deg,#301314,#200b0e);
+  border:1px solid var(--border-strong);color:var(--cream);
+  border-radius:20px;padding:24px;box-shadow:0 24px 64px rgba(0,0,0,.6);overflow-wrap:anywhere;
+}
+dialog::backdrop{background:rgba(8,2,4,.72);backdrop-filter:blur(4px)}
+#drawer{
+  margin:0 0 0 auto;width:min(100%,380px);height:100dvh;max-height:100dvh;
+  border:0;border-left:1px solid var(--border-strong);border-radius:0;padding:22px;
+  background:linear-gradient(165deg,#1d090d 10%,#5c150e 160%);
+}
+#drawer[open]{animation:slideIn .22s ease-out both}
+#drawer nav{margin:26px 0}
+#drawer nav button{
+  display:flex;align-items:center;gap:16px;text-align:left;justify-content:flex-start;
+  font:24px var(--font-serif);background:none;color:var(--cream);border:0;
+  border-bottom:1px solid rgba(255,217,143,.18);border-radius:0;padding:14px 0;margin:0;
+}
+#drawer nav button:hover{color:var(--gold);box-shadow:none}
+body:has(#drawer[open]){overflow:hidden}
+@keyframes slideIn{from{opacity:0;transform:translateX(36px)}to{opacity:1;transform:none}}
+
+/* Landing */
+.cover{
+  display:grid;grid-template-columns:1.15fr .85fr;gap:32px;align-items:center;
+  min-height:min(70vh,620px);padding:16px 0 34px;
+}
+.cover h1{font:700 clamp(46px,7.2vw,96px)/.98 var(--font-serif);letter-spacing:-.035em;margin:18px 0 14px}
+.cover h2{font:400 clamp(20px,2.2vw,30px)/1.3 var(--font-serif);color:var(--gold);margin-bottom:20px}
+.meta-strip{display:flex;flex-wrap:wrap;gap:10px;margin:18px 0 26px}
+.meta-chip{
+  display:inline-flex;align-items:center;gap:8px;padding:7px 13px;border-radius:999px;
+  background:rgba(46,19,19,.75);border:1px solid var(--border);font-size:13px;color:var(--cream-soft);
+}
+.actions{display:flex;gap:12px;max-width:420px}
+.actions button{margin:0;padding:14px 20px;font-size:15px}
+.seal-wrap{display:grid;place-items:center;position:relative}
+.seal{
+  width:min(100%,440px);aspect-ratio:1;object-fit:cover;border-radius:50%;display:block;
+  border:2px solid var(--border-strong);
+  box-shadow:0 0 0 10px rgba(231,183,98,.07),0 24px 68px rgba(0,0,0,.55);
+}
+.intro{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:22px;margin-top:8px;align-items:start}
+#about,#rounds,#faq{scroll-margin-top:96px}
+details{border-top:1px solid rgba(255,217,143,.16);padding:4px 0}
+details:first-of-type{border-top:0}
+summary{
+  cursor:pointer;font-weight:650;color:var(--gold);padding:12px 0;list-style:none;
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"+";font:600 18px var(--font-mono);color:var(--gold);transition:transform .2s}
+details[open] summary::after{content:"−"}
+details p{margin:0 0 12px;font-size:14px}
+
+/* Schedule items */
+.sched-day{font:700 11px/1 var(--font-sans);letter-spacing:.14em;text-transform:uppercase;color:var(--gold);margin:14px 0 6px}
+.sched-item{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+  padding:10px 12px;border-radius:11px;margin-bottom:6px;
+  background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.06);
+}
+.sched-item.is-live{background:rgba(20,59,47,.65);border-color:var(--ok-border)}
+.sched-item.is-done{opacity:.76}
+.sched-num{font:700 12px var(--font-mono);color:var(--gold);min-width:28px}
+.sched-left{display:flex;align-items:center;gap:10px;min-width:0}
+.sched-time{font:600 13px var(--font-mono);color:var(--cream);text-align:right;white-space:nowrap}
+
+/* Login */
+.login-shell{
+  display:grid;grid-template-columns:1fr minmax(320px,440px);gap:36px;align-items:center;
+  min-height:min(68vh,560px);padding:14px 0 28px;
+}
+.login-copy h1{font-size:clamp(36px,5.2vw,64px);margin:14px 0 14px}
+.login-copy p{font-size:16px;max-width:440px}
+
+/* Progress bars */
+.bar{height:8px;width:100%;border-radius:999px;background:rgba(255,255,255,.1);overflow:hidden}
+.bar > i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#e7b762,#ffe5ad);transition:width .3s}
+
+/* Student dashboard */
+.student-dashboard{width:min(100%,650px);margin:0 auto;padding-bottom:84px}
+.student-profile{
+  display:flex;align-items:center;justify-content:space-between;gap:14px;
+  padding:18px 20px;margin-bottom:16px;
+  background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);box-shadow:var(--shadow);
+}
+.student-profile h1{font-size:clamp(26px,5.6vw,38px);margin:0 0 6px}
+.profile-meta{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:13px;color:var(--cream-soft);align-items:center}
+.profile-meta span{display:inline-flex;align-items:center;gap:5px}
+.profile-sep{color:var(--gold);opacity:.6}
+.student-avatar{
+  flex:0 0 54px;width:54px;height:54px;border-radius:50%;display:grid;place-items:center;
+  background:linear-gradient(145deg,#662622,#3a1314);border:1px solid var(--border-strong);
+  color:var(--gold);font:700 18px var(--font-serif);
+}
+
+/* Ticket / Attendance Pass */
+.student-pass{
+  position:relative;border-radius:24px;padding:20px 18px;margin-bottom:16px;color:var(--ink-dark);
+  background:linear-gradient(155deg,#fff5d9 0%,#f7d48c 100%);
+  border:2px solid #ffe2a4;box-shadow:0 20px 44px rgba(10,2,3,.48);
+}
+.pass-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:4px}
+.pass-heading .tag{color:#8f2b12}
+.pass-status{
+  display:inline-flex;align-items:center;gap:6px;white-space:nowrap;border-radius:999px;
+  padding:5px 11px;font:700 11px/1 var(--font-sans);letter-spacing:.05em;text-transform:uppercase;
+  background:#4a291a;color:#ffe6b8;
+}
+.pass-status.ready{background:#164033;color:#8af0bd}
+.pass-status.checked{background:#164033;color:#8af0bd}
+.pass-status::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
+.student-pass h2{font:700 clamp(22px,4.5vw,28px)/1.12 var(--font-serif);color:#3c140e;margin:4px 0 14px}
+.pass-content{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:center}
+.pass-qr{
+  width:100%;aspect-ratio:1;display:grid;place-items:center;background:#fff;border-radius:16px;
+  padding:10px;border:1px solid rgba(132,76,40,.22);box-shadow:inset 0 2px 6px rgba(0,0,0,.06);
+}
+.pass-qr img{width:100%;height:100%;object-fit:contain;margin:0;border-radius:0;image-rendering:pixelated}
+.pass-inactive{
+  background:#fffaf0;color:#6f4737;min-height:100%;width:100%;display:grid;place-content:center;
+  text-align:center;border-radius:14px;padding:14px;font-weight:700;border:1px dashed rgba(132,76,40,.35);
+}
+.pass-inactive small{display:block;margin-top:6px;color:#7a5443;font-weight:400;font-size:12px}
+.pass-code{text-align:center;min-width:0}
+.pass-code-label{font-size:12px;text-transform:uppercase;letter-spacing:.1em;color:var(--ink-sub);font-weight:700;margin:0}
+.pass-code-value{
+  font:800 clamp(24px,6.8vw,34px)/1.15 var(--font-mono);letter-spacing:3px;color:#3c140e;
+  margin:6px 0 8px;user-select:all;
+}
+.copy-code-btn{
+  width:auto;margin:0 auto 12px;padding:6px 12px;font-size:12px;border-radius:999px;
+  background:rgba(76,27,18,.12);color:#4a1911;border:1px solid rgba(76,27,18,.24);
+}
+.copy-code-btn:hover{background:rgba(76,27,18,.2);box-shadow:none}
+.pass-expires-label{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--ink-sub);font-weight:600;margin:0}
+.pass-expires{font:700 21px/1.3 var(--font-mono);letter-spacing:1.5px;color:#3c140e;margin:2px 0 0;font-variant-numeric:tabular-nums}
+.student-pass-foot{
+  border-top:1.5px dashed rgba(138,83,49,.45);margin-top:16px;padding-top:11px;
+  text-align:center;font-size:13px;font-weight:600;color:#522317;
+}
+
+.student-card{scroll-margin-top:86px}
+.student-member{
+  display:grid;grid-template-columns:36px minmax(0,1fr) auto;align-items:center;gap:10px;
+  padding:10px 0;border-top:1px solid rgba(255,235,205,.1);
+}
+.student-member:first-of-type{border-top:0}
+.member-avatar{
+  width:34px;height:34px;border-radius:50%;display:grid;place-items:center;
+  background:rgba(82,33,31,.8);border:1px solid var(--border);color:var(--gold);font:700 12px var(--font-serif);
+}
+.member-name{min-width:0;font-size:14px;font-weight:600;overflow-wrap:anywhere}
+.member-you{color:var(--gold);font-size:12px;font-weight:600;margin-left:6px}
+.hist-list{margin-top:12px;display:grid;gap:6px}
+.hist-row{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+  padding:9px 12px;border-radius:10px;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.07);
+}
+.hist-row.done{background:rgba(20,59,47,.42);border-color:var(--ok-border)}
+.hist-row.live{background:rgba(255,217,143,.09);border-color:var(--border-strong)}
+.hist-title{display:flex;align-items:center;gap:10px;min-width:0}
+.hist-meta{font-size:12px;color:var(--muted)}
+.hist-right{text-align:right;flex-shrink:0;font-size:12px;color:var(--cream-soft);font-family:var(--font-mono)}
+
+/* Staff & Admin dashboard */
+.staff-hero{display:flex;align-items:flex-end;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:16px}
+.staff-hero h1{margin-top:4px;font-size:clamp(26px,4vw,38px)}
+.sync-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:13px;color:var(--muted)}
+.kpi-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:16px}
+.kpi{
+  background:var(--surface-inset);border:1px solid var(--border);border-radius:14px;padding:13px 14px;min-width:0;
+}
+.kpi-label{font:700 11px/1 var(--font-sans);text-transform:uppercase;letter-spacing:.1em;color:var(--muted)}
+.kpi-val{font:700 clamp(22px,3vw,30px)/1.15 var(--font-serif);color:var(--cream);margin:6px 0 4px;font-variant-numeric:tabular-nums}
+.kpi-sub{font-size:12px;color:var(--muted)}
+
+.round-chips{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 12px}
+.round-chips button{
+  width:auto;margin:0;padding:7px 11px;font-size:12px;border-radius:9px;
+  font-family:var(--font-mono);font-variant-numeric:tabular-nums;position:relative;
+}
+.round-chips button.active{background:var(--gold);color:var(--ink-dark);border-color:var(--gold)}
+.round-chips .dot-live{
+  display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--ok-fg);margin-right:5px;vertical-align:middle;
+}
+.round-chips button.active .dot-live{background:#126b4a}
+
+.filter-bar{display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:8px;margin-top:8px}
+.filter-bar input,.filter-bar select{padding:10px 12px;font-size:13.5px}
+.view-toggle{display:flex;gap:6px;margin:10px 0 6px}
+.view-toggle button{margin:0;padding:8px 12px;font-size:13px}
+#list{max-height:460px;overflow:auto;padding-right:4px}
+#list::-webkit-scrollbar{width:7px}
+#list::-webkit-scrollbar-thumb{background:rgba(209,153,95,.35);border-radius:999px}
+
+.team-row-btn{
+  background:none;border:0;color:var(--cream);text-align:left;padding:0;margin:0;
+  font-weight:650;width:100%;justify-content:flex-start;
+}
+.team-row-btn:hover{color:var(--gold);box-shadow:none}
+.team-progress-wrap{min-width:120px;text-align:right}
+.team-progress-wrap .bar{margin-top:4px;height:6px}
+
+/* Scanner */
+.scanner-box{
+  position:relative;border-radius:16px;overflow:hidden;background:#0e0406;
+  border:1px solid var(--border-strong);margin:10px 0 12px;aspect-ratio:4/3;display:grid;place-items:center;
+}
+.scanner-box video{width:100%;height:100%;object-fit:cover;display:block;margin:0}
+.scanner-frame{
+  position:absolute;inset:18%;border:2px solid rgba(255,217,143,.75);border-radius:14px;
+  pointer-events:none;box-shadow:0 0 0 9999px rgba(10,3,4,.35);
+}
+.cam-actions{display:flex;gap:8px}
+.cam-actions button{flex:1;margin:4px 0}
+#code{
+  text-transform:uppercase;font:700 22px var(--font-mono);letter-spacing:6px;text-align:center;
+  padding:13px 10px;
+}
+
+/* Staff directory & Corrections */
+.staff-item{padding:12px 0;border-bottom:1px solid rgba(255,235,205,.1)}
+.staff-item:last-child{border-bottom:0}
+.staff-actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.mono-code{
+  font:700 20px var(--font-mono);letter-spacing:1.2px;background:var(--surface-inset);
+  border:1px solid var(--border-strong);color:var(--gold);padding:13px;border-radius:10px;
+  text-align:center;user-select:all;margin:12px 0;
+}
+.dropzone{
+  display:block;padding:14px;border-radius:12px;border:1.5px dashed var(--border-strong);
+  background:rgba(255,217,143,.04);margin:10px 0;
+}
+.corr-wrap{overflow-x:auto;margin-top:8px}
+.corr-table{width:100%;border-collapse:collapse;font-size:13px;min-width:560px}
+.corr-table th,.corr-table td{padding:9px 10px;text-align:left;border-bottom:1px solid rgba(255,235,205,.1);vertical-align:top}
+.corr-table th{font:700 11px var(--font-sans);text-transform:uppercase;letter-spacing:.08em;color:var(--gold);border-bottom-color:var(--border-strong)}
+
+/* Bottom Nav (mobile) */
+.bottom-nav{
+  display:none;position:fixed;z-index:25;left:50%;bottom:0;transform:translateX(-50%);
+  width:min(100%,680px);grid-template-columns:repeat(4,1fr);
+  padding:7px 8px calc(8px + env(safe-area-inset-bottom));
+  background:rgba(28,10,13,.95);border-top:1px solid var(--border-strong);
+  backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
+}
+.bottom-nav button{
+  display:grid;justify-items:center;gap:3px;padding:6px 4px;margin:0;
+  background:transparent;color:var(--muted);border:0;font:600 11px/1.15 var(--font-sans);border-radius:10px;
+}
+.bottom-nav button[aria-current]{color:var(--gold);background:rgba(255,217,143,.09)}
+.bottom-nav button:hover{box-shadow:none;color:var(--cream)}
+.bottom-nav svg{width:20px;height:20px}
+body.student-session .bottom-nav{display:grid}
+body.student-session #toggle{display:inline-flex}
+body:not(.guest) :is(#enter,.pill){display:none}
+#timer{font:600 13px var(--font-mono);color:var(--gold);margin:4px 0 0;font-variant-numeric:tabular-nums}
+.contact-link{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+  padding:12px 14px;border-radius:12px;margin-top:8px;
+  background:rgba(255,217,143,.06);border:1px solid var(--border);color:var(--gold);
+  transition:background .18s;
+}
+.contact-link:hover{background:rgba(255,217,143,.12)}
+.contact-link strong{color:var(--cream)}
+
+/* Responsive */
+@media(max-width:960px){
+  .pill{display:none}
+  #toggle{display:inline-flex}
+  .cover,.intro,.login-shell,.grid,.grid-staff{grid-template-columns:1fr}
+  .cover{text-align:center;min-height:0;padding:8px 0 22px;gap:22px}
+  .cover > div:first-child{order:2}
+  .seal-wrap{order:1}
+  .seal{width:min(62vw,260px)}
+  .meta-strip,.actions{justify-content:center;margin-left:auto;margin-right:auto}
+  .kpi-grid{grid-template-columns:1fr 1fr}
+  .filter-bar{grid-template-columns:1fr 1fr}
+  .filter-bar input{grid-column:1/-1}
+}
+@media(max-width:760px){
+  body.staff-session{padding-bottom:92px}
+  body.staff-session .bottom-nav{display:grid}
+  #list{max-height:none}
+  #scanner-panel,#history-panel,#overview-panel,#students-panel,#emergency-card,#corrections-panel{scroll-margin-top:88px}
+}
+@media(max-width:520px){
+  body{padding:10px 12px 76px}
+  header{border-radius:20px;padding:7px 10px}
+  .brand{width:88px;height:31px}
+  .brand-year{font-size:13px}
+  .pass-content{grid-template-columns:1fr 1fr;gap:12px}
+  .student-pass{padding:16px 14px}
+  .filter-bar{grid-template-columns:1fr}
+  input,select{font-size:16px}
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand-wrap" onclick="if(!S?.user)landing()">
+    <img class="brand" src="/logo.png" alt="ABHINAVA">
+    <span class="brand-year">2K26</span>
+  </div>
+  <nav class="pill" aria-label="Event"></nav>
+  <div id="right"></div>
+</header>
+<main>Opening portal…</main>
+<dialog aria-label="Action dialog"></dialog>
+<dialog id="drawer" aria-label="Event menu">
+  <div class="row" style="border:0;padding:0">
+    <strong class="serif" style="color:var(--gold);letter-spacing:.06em">ABHINAVA 2K26</strong>
+    <button type="button" class="alt sm" aria-label="Close menu" onclick="drawerEl.close()">✕</button>
+  </div>
+  <nav aria-label="Mobile navigation"></nav>
+  <div id="drawer-auth">
+    <button type="button" onclick="enterAs('student')">Student login</button>
+    <button type="button" class="alt" onclick="enterAs('staff')">ISTE login</button>
+  </div>
+  <button type="button" id="drawer-signout" class="alt" hidden onclick="logout()">Sign out</button>
+  <p style="margin-top:16px;font-size:13px"><small>ISTE Student Chapter · VIT Bhimavaram</small></p>
+</dialog>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script src="/jsQR.js"></script>
+<script>
+const $=s=>document.querySelector(s),main=$('main'),modal=$('dialog'),drawerEl=$('#drawer')
+const esc=x=>String(x??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#39;')
+
+const ICONS={
+  pass:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM18 18h3v3M14 21h3M21 14v3"/></svg>',
+  clock:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
+  award:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="5"/><path d="M8.5 13 7 21l5-3 5 3-1.5-8"/></svg>',
+  phone:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.9v3a2 2 0 0 1-2.2 2A19.8 19.8 0 0 1 11.2 19a19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 2 .7 2.9a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.2-1.2a2 2 0 0 1 2.1-.5c.9.3 1.9.6 2.9.7a2 2 0 0 1 1.7 2z"/></svg>',
+  grid:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>',
+  users:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/></svg>',
+  scan:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M7 12h10"/></svg>'
+}
+
+let S,offset=0,stream,toastTimer,tab='student',qrUrl,loading=false,viewR=null,historyRound=null
+let viewMode='students',lastSync=null,syncErr='',videoDevices=[],camIndex=0,modalMode=null,modalRound=null
+let filterQ='',filterTeam='',filterStatus='all',scanCooldownUntil=0,scanTimer=null,acctTab='students'
+modal.addEventListener('close',()=>{modalMode=null;modalRound=null})
+
+function notice(s){$('#toast').textContent=s;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('#toast').textContent='',4600)}
+async function api(path,data={},blob=false){
+  let res=await fetch('/'+path,{method:'POST',headers:{'X-Portal':'1'},body:data instanceof File?data:JSON.stringify(data)})
+  if(!res.ok){let msg='Request failed';try{msg=(await res.json()).error||msg}catch{}throw Error(msg)}
+  return blob?res.blob():res.json()
+}
+window.onunhandledrejection=e=>{if(e.reason?.message)notice(e.reason.message)}
+function download(blob,name){let a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),10000)}
+function action(s,f,alt=false,cls=''){return '<button type="button" class="'+(alt?'alt ':'')+cls+'" onclick="'+f+'">'+s+'</button>'}
+function card(s,id=''){return '<section class="card"'+(id?' id="'+id+'"':'')+'>'+s+'</section>'}
+function row(x,y){return '<div class="row"><div style="min-width:0">'+x+'</div><div class="row-right">'+y+'</div></div>'}
+function date(t,opt){return new Date(t*1000).toLocaleString('en-IN',{timeZone:'Asia/Kolkata',...opt})}
+const clock=t=>date(t,{hour:'numeric',minute:'2-digit',hour12:true})
+const clockSec=t=>date(t,{hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:true})
+const dayLabel=t=>date(t,{day:'numeric',month:'short'})
+const fullStamp=t=>date(t,{day:'numeric',month:'short',hour:'numeric',minute:'2-digit',second:'2-digit',hour12:true})
+function initials(name){return String(name||'').trim().split(/\s+/).slice(0,2).map(x=>x[0]||'').join('').toUpperCase()||'ST'}
+
+function togglePw(id,btn){
+  let el=document.getElementById(id),show=el.type==='password'
+  el.type=show?'text':'password'
+  btn.textContent=show?'Hide':'Show'
+  btn.setAttribute('aria-label',show?'Hide password':'Show password')
+  btn.setAttribute('aria-pressed',show?'true':'false')
+}
+function pwField(id,labelText,autocomplete,extra=''){
+  return `<label for="${id}">${labelText}</label><div class="pw-wrap"><input id="${id}" type="password" autocomplete="${autocomplete}" ${extra} required><button type="button" class="pw-toggle" aria-label="Show password" aria-pressed="false" onclick="togglePw('${id}',this)">Show</button></div>`
+}
+
+function schedule(){
+  const now=S.now||Math.floor(Date.now()/1000)
+  let curDay='',html=''
+  for(let i=0;i<S.slots.length;i++){
+    const [a,b]=S.slots[i],rn=i+1,d=dayLabel(a)
+    if(d!==curDay){curDay=d;html+='<div class="sched-day">'+esc(d)+' 2026 · IST</div>'}
+    const live=S.r===rn,done=S.history?.includes(rn)||(!S.demo&&now>=b)
+    const cls=live?'is-live':done?'is-done':''
+    const badge=live?'<span class="status-pill live">Live</span>':S.history?.includes(rn)?'<span class="status-pill live">✓ Present</span>':(!S.demo&&now>=b?'<span class="status-pill muted">Ended</span>':'')
+    html+=`<div class="sched-item ${cls}"><div class="sched-left"><span class="sched-num">0${rn}</span><span>Round 0${rn}</span> ${badge}</div><span class="sched-time">${clock(a)} – ${clock(b)}</span></div>`
+  }
+  html+=`<div class="sched-day">31 Dec 2026 · Closing</div><div class="sched-item"><div class="sched-left"><span class="sched-num">★</span><span>Closing ceremony <small>· No attendance</small></span></div><span class="sched-time">11:00 AM – 12:00 PM</span></div>`
+  return card('<div class="card-head"><div><h2>Attendance windows</h2><small>All times in India Standard Time (IST)</small></div></div>'+html)
+}
+
+const pages=['Home','About','Schedule','FAQ'],anchors=['home','about','rounds','faq']
+for(let [i,title] of pages.entries()){
+  $('.pill').insertAdjacentHTML('beforeend',`<button type="button" onclick="goPage(${i})">${title}</button>`)
+  $('#drawer nav').insertAdjacentHTML('beforeend',`<button type="button" onclick="goPage(${i})"><span class="tag">0${i+1}</span>${title}</button>`)
+}
+function activePage(n){document.querySelectorAll('.pill button').forEach((b,i)=>i===n?b.setAttribute('aria-current','location'):b.removeAttribute('aria-current'))}
+function enterAs(role){drawerEl.close();tab=role;login();setTimeout(()=>$('#email')?.focus({preventScroll:true}),30)}
+function goPage(i){
+  drawerEl.close()
+  if(!$('#home'))landing()
+  activePage(i)
+  let el=document.getElementById(anchors[i])
+  if(el){el.focus({preventScroll:true});window.scrollTo({top:i?el.getBoundingClientRect().top+scrollY-96:0,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'})}
+}
+drawerEl.onclose=()=>$('#toggle')?.setAttribute('aria-expanded','false')
+
+function landing(){
+  window.scrollTo(0,0);activePage(0)
+  main.innerHTML=`
+  <div class="cover" id="home" tabindex="-1">
+    <div>
+      <div class="tag">ISTE Student Chapter · VIT Bhimavaram</div>
+      <h1>ABHINAVA<br>2K26</h1>
+      <h2>Dare to Enter. Think to Conquer.</h2>
+      <div class="meta-strip">
+        <span class="meta-chip">28–31 Dec 2026</span>
+        <span class="meta-chip">7 Attendance Rounds</span>
+        <span class="meta-chip">Quiz + Hackathon</span>
+      </div>
+      <div class="actions">
+        <button type="button" onclick="tab='student';login()">Student login →</button>
+        <button type="button" class="alt" onclick="tab='staff';login()">ISTE login</button>
+      </div>
+    </div>
+    <div class="seal-wrap">
+      <img class="seal" src="/banner.png" alt="ABHINAVA 2K26 emblem">
+    </div>
+  </div>
+  <div class="intro">
+    <div>
+      <section class="card" id="about" tabindex="-1">
+        <h2>About Abhinava</h2>
+        <p style="margin-top:10px">ISTE Student Chapter at Vishnu Institute of Technology, Bhimavaram hosts four days of quizzes and hacking, 28–31 December 2026. Each shortlisted student receives a round-specific pass inside this portal.</p>
+      </section>
+      <section class="card" id="faq" tabindex="-1">
+        <h2>Frequently asked questions</h2>
+        <details><summary>How do I check in during a round?</summary><p>Sign in with your Unstop email and exact team name during an active window. Show your QR code or 6-character manual code to an ISTE volunteer.</p></details>
+        <details><summary>Is there a final check-out on 31 December?</summary><p>No. Attendance ends on 30 December at 10:30 PM IST. The closing ceremony on 31 December (11:00 AM–12:00 PM) has no attendance window.</p></details>
+        <details><summary>Who receives a participation certificate?</summary><p>Every shortlisted student can download a PDF certificate automatically from 12 noon IST on 31 December 2026.</p></details>
+      </section>
+    </div>
+    <section id="rounds" tabindex="-1">${schedule()}</section>
+  </div>`
+}
+
+function login(){
+  activePage(-1);window.scrollTo(0,0)
+  const staff=tab==='staff'
+  main.innerHTML=`
+  <div class="login-shell">
+    <div class="login-copy">
+      <div class="tag">ISTE · 28–31 Dec 2026</div>
+      <h1>Hackathon<br><em>attendance.</em></h1>
+      <p>Seven scheduled rounds. One personal pass per window. Track your team check-ins and stay on schedule in real time.</p>
+      <button type="button" class="alt sm" style="margin-top:10px" onclick="landing()">← Back to event</button>
+    </div>
+    ${card(`
+      <h2>${staff?'ISTE staff sign in':'Student sign in'}</h2>
+      <div class="tabs">
+        ${action('Student',"tab='student';login()",staff)}
+        ${action('ISTE team',"tab='staff';login()",!staff)}
+      </div>
+      <p style="font-size:13px;margin:0 0 6px">${staff?'Volunteers and admins sign in using their assigned individual email and password.':'Sign in with your Unstop email and your exact team name as password (case and spaces matter).'}</p>
+      <div id="login-err" class="err" role="alert" hidden></div>
+      <form id="login-form">
+        <label for="email">${staff?'Staff email':'Email (as per Unstop)'}</label>
+        <input type="email" id="email" autocomplete="username" placeholder="${staff?'name@iste.local':'you@college.edu'}" required>
+        ${pwField('pw',staff?'Password':'Password (exact team name)','current-password')}
+        <button id="login-btn" type="submit" style="margin-top:18px">Continue →</button>
+      </form>
+      ${S.demo?`<div class="divider"></div><small>Demo practice accounts</small><div class="tabs" style="margin-top:8px">${staff?action('Volunteer',"quick('scan@iste.local')",true)+action('Admin',"quick('admin@iste.local')",true):action('Try as Rahul',"quick('rahul@example.com')",true)}</div>`:''}
+    `)}
+  </div>
+  <details class="card" style="padding:14px 20px"><summary>View all seven attendance windows</summary><div style="margin-top:10px">${schedule()}</div></details>`
+  $('#login-form').onsubmit=async e=>{
+    e.preventDefault()
+    let err=$('#login-err'),btn=$('#login-btn')
+    err.hidden=true;err.textContent='';btn.disabled=true;btn.textContent='Signing in…'
+    try{
+      await api('login',{email:$('#email').value.trim(),pw:$('#pw').value,type:tab})
+      viewR=null;historyRound=null;filterQ='';filterTeam='';filterStatus='all';viewMode='students'
+      await refresh(true)
+    }catch(ex){
+      err.textContent=ex.message;err.hidden=false;btn.disabled=false;btn.textContent='Continue →'
+    }
+  }
+}
+function quick(email){$('#email').value=email;$('#pw').value=tab==='student'?'Code Titans':'preview26';$('#login-form').requestSubmit()}
+
+function tick(){
+  if(!S)return
+  const el=$('#timer'),now=Math.floor((Date.now()+offset)/1000)
+  if(el){
+    if(S.demo)el.textContent='Practice mode · simulated clock'
+    else if(S.session_mode==='open')el.textContent='Round 0'+S.r+' manually opened by admin'
+    else if(S.session_mode==='closed')el.textContent='Attendance manually paused by admin'
+    else{
+      const next=S.r?S.slots[S.r-1][1]:S.slots.find(x=>x[0]>now)?.[0]
+      if(!next)el.textContent='All attendance rounds completed'
+      else{
+        const diff=next-now
+        if(diff<=0||(!S.r&&S.slots.some(([a,b])=>now>=a&&now<b))){el.textContent='Updating window…';refresh(true);return}
+        const h=Math.floor(diff/3600),m=Math.floor(diff/60%60),s=diff%60
+        el.textContent=(S.r?'Round closes in ':'Next round in ')+h+'h '+String(m).padStart(2,'0')+'m '+String(s).padStart(2,'0')+'s'
+      }
+    }
+  }
+  const pass=$('#pass-expires')
+  if(pass){
+    if(S.session_mode==='open'){pass.textContent='OPEN'}
+    else if(S.session_mode==='closed'){pass.textContent='PAUSED'}
+    else if(S.r){
+      const left=Math.max(0,S.slots[S.r-1][1]-now)
+      pass.textContent=[Math.floor(left/3600),Math.floor(left/60%60),left%60].map(x=>String(x).padStart(2,'0')).join(':')
+    }else if(!S.demo){
+      const next=S.slots.find(x=>x[0]>now)?.[0]
+      if(next){
+        const left=Math.max(0,next-now)
+        pass.textContent=[Math.floor(left/3600),Math.floor(left/60%60),left%60].map(x=>String(x).padStart(2,'0')).join(':')
+      }else pass.textContent='—'
+    }
+  }
+}
+
+async function copyText(text,btn,defaultLabel='Copy code'){
+  try{
+    await navigator.clipboard.writeText(text)
+    if(btn){btn.textContent='Copied ✓';setTimeout(()=>btn.textContent=defaultLabel,1800)}
+  }catch{notice('Long-press or select the code to copy it')}
+}
+
+function student(){
+  const now=S.now||Math.floor(Date.now()/1000)
+  const count=S.team.filter(x=>x.stamp).length
+  const round=S.r||0,slot=round?S.slots[round-1]:null
+  const nextIndex=round?S.slots.findIndex((x,i)=>i>=round&&x[0]>now):S.slots.findIndex(x=>x[0]>now)
+  const nextSlot=nextIndex>=0?S.slots[nextIndex]:null
+  const checkedIn=round&&S.history.includes(round)
+  const status=round?(checkedIn?'Checked in':'Ready'):'Inactive'
+  const statusCls=round?(checkedIn?'checked':'ready'):''
+  const histMap=new Map((S.history_detail||[]).map(h=>[h.r,h.stamp]))
+  const pct=Math.round((S.history.length/7)*100)
+  const teamPct=S.team.length?Math.round((count/S.team.length)*100):0
+
+  const members=S.team.map(x=>`
+    <div class="student-member">
+      <span class="member-avatar">${esc(initials(x.name))}</span>
+      <span class="member-name">${esc(x.name)}${x.id===S.user.id?'<span class="member-you">(You)</span>':''}</span>
+      <span class="status-pill ${x.stamp?'live':round?'pending':'muted'}">${x.stamp?'✓ Present':round?'Pending':'Closed'}</span>
+    </div>`).join('')
+
+  const histRows=S.slots.map(([a,b],i)=>{
+    const rn=i+1,st=histMap.get(rn),live=S.r===rn,ended=!S.demo&&now>=b
+    const cls=st?'done':live?'live':''
+    const pill=st?'<span class="status-pill live">Present</span>':live?'<span class="status-pill pending">Live</span>':ended?'<span class="status-pill muted">Missed</span>':'<span class="status-pill muted">Upcoming</span>'
+    const right=st?`<div>${pill}</div><div style="margin-top:4px">${esc(clockSec(st))}</div>`:pill
+    return `<div class="hist-row ${cls}">
+      <div class="hist-title"><span class="sched-num">0${rn}</span><div><strong>Round 0${rn}</strong><div class="hist-meta">${esc(dayLabel(a))} · ${esc(clock(a))} – ${esc(clock(b))} IST</div></div></div>
+      <div class="hist-right">${right}</div>
+    </div>`
+  }).join('')
+
+  const windowLabel=S.session_mode==='open'?'Round 0'+round+' · Manually opened by admin':S.session_mode==='closed'?'Attendance temporarily paused by admin':slot?dayLabel(slot[0])+' · '+clock(slot[0])+' – '+clock(slot[1])+' IST':nextSlot?'Next: '+dayLabel(nextSlot[0])+' · '+clock(nextSlot[0])+' – '+clock(nextSlot[1])+' IST':'All 7 rounds completed'
+
+  main.innerHTML=`<div class="student-dashboard">
+    <section class="student-profile">
+      <div style="min-width:0">
+        <h1>${esc(S.user.name)}</h1>
+        <div class="profile-meta">
+          ${S.user.roll?`<span><strong>Roll:</strong> ${esc(S.user.roll)}</span><span class="profile-sep">·</span>`:''}
+          <span>${esc(S.user.email)}</span>
+          <span class="profile-sep">·</span>
+          <span><strong>Team:</strong> ${esc(S.user.team)}</span>
+        </div>
+      </div>
+      <span class="student-avatar">${esc(initials(S.user.name))}</span>
+    </section>
+
+    <section class="student-pass" id="student-pass">
+      <div class="pass-heading">
+        <span class="tag">Attendance pass</span>
+        <span class="pass-status ${statusCls}">${status}</span>
+      </div>
+      <h2>${round?'Round 0'+round+' of 07':'No active window right now'}</h2>
+      <div class="pass-content">
+        <div class="pass-qr">
+          ${round?'<img id="qr" alt="Your attendance QR code">':'<div class="pass-inactive">Pass inactive<small>Your personal QR appears automatically when a round opens.</small></div>'}
+        </div>
+        <div class="pass-code">
+          <p class="pass-code-label">Manual code</p>
+          <p class="pass-code-value" id="manual-code">${round?esc(S.code):'— — —'}</p>
+          ${round?`<button type="button" class="copy-code-btn" id="copy-manual">Copy code</button>`:''}
+          <p class="pass-expires-label">${round?(S.session_mode==='open'?'Session status':'Expires in'):(S.session_mode==='closed'?'Session status':'Next round in')}</p>
+          <p class="pass-expires" id="pass-expires">--:--:--</p>
+        </div>
+      </div>
+      <div class="student-pass-foot">${esc(windowLabel)}</div>
+    </section>
+
+    ${card(`
+      <div class="card-head"><h2>My team</h2><span class="status-pill ${count===S.team.length&&S.team.length?'live':'muted'}">${count} / ${S.team.length} present</span></div>
+      <div class="bar" style="margin-bottom:10px"><i style="width:${teamPct}%"></i></div>
+      ${members}
+    `,'student-team')}
+
+    ${card(`
+      <div class="card-head"><h2>Attendance history</h2><span class="status-pill">${S.history.length} / 7 (${pct}%)</span></div>
+      <div class="bar"><i style="width:${pct}%"></i></div>
+      <div class="hist-list">${histRows}</div>
+    `,'student-attendance')}
+
+    ${card(`
+      <h2>Participation certificate</h2>
+      <p style="margin-top:8px">${S.released?'Your certificate is ready to download.':'Available automatically on 31 December 2026 at noon IST for everyone.'}</p>
+      ${S.released?action('Download certificate',"fileGo('pdf','ABHINAVA.pdf')"):''}
+    `,'student-certificate')}
+
+    <nav class="bottom-nav" aria-label="Student dashboard">
+      <button type="button" aria-current="page" onclick="dashNav('student-pass',this)">${ICONS.pass}<span>My pass</span></button>
+      <button type="button" onclick="dashNav('student-attendance',this)">${ICONS.clock}<span>History</span></button>
+      <button type="button" onclick="dashNav('student-certificate',this)">${ICONS.award}<span>Certificate</span></button>
+      <button type="button" onclick="dashNav('emergency-card',this)">${ICONS.phone}<span>Emergency</span></button>
+    </nav>
+  </div>`
+
+  if(round){
+    const btn=$('#copy-manual')
+    if(btn)btn.onclick=()=>copyText(S.code,btn)
+    if(qrUrl)URL.revokeObjectURL(qrUrl)
+    const img=$('#qr')
+    api('qr',{r:round},true).then(blob=>{if(img?.isConnected)img.src=qrUrl=URL.createObjectURL(blob)})
+  }
+}
+
+function dashNav(id,button){
+  document.querySelectorAll('.bottom-nav button').forEach(x=>x.removeAttribute('aria-current'))
+  button.setAttribute('aria-current','page')
+  document.getElementById(id)?.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth',block:'start'})
+}
+function staffBottomNav(admin){
+  const items=admin
+    ?[['overview-panel',ICONS.grid,'Overview'],['corrections-panel',ICONS.clock,'Audit'],['students-panel',ICONS.users,'Students'],['emergency-card',ICONS.phone,'Contacts']]
+    :[['scanner-panel',ICONS.scan,'Scanner'],['history-panel',ICONS.clock,'History'],['students-panel',ICONS.users,'Students'],['emergency-card',ICONS.phone,'Emergency']]
+  return `<nav class="bottom-nav" aria-label="${admin?'Admin':'Volunteer'} dashboard">${items.map((x,i)=>`<button type="button" ${!i?'aria-current="page"':''} onclick="dashNav('${x[0]}',this)">${x[1]}<span>${x[2]}</span></button>`).join('')}</nav>`
+}
+
+async function fileGo(op,name){download(await api(op,{},true),name)}
+function updateSyncBar(){
+  const el=$('#sync-status');if(!el)return
+  el.innerHTML=syncErr?`<span style="color:var(--err-fg)">⚠ ${esc(syncErr)}</span>`:`<span>Synced ${esc(lastSync?clockSec(Math.floor(lastSync/1000)):'—')}</span>`
+}
+function setViewRound(n){
+  viewR=+n||1
+  if(S?.user?.role==='volunteer')historyRound=viewR
+  refresh(true)
+}
+function setViewMode(m){viewMode=m;list()}
+function pickTeam(name){
+  filterTeam=name;viewMode='students'
+  const tf=$('#team-filter');if(tf)tf.value=name
+  list()
+}
+
+function list(){
+  const lEl=$('#list');if(!lEl)return
+  const prevScroll=lEl.scrollTop
+  const qEl=$('#search'),tEl=$('#team-filter'),sEl=$('#status-filter')
+  if(qEl)filterQ=qEl.value.toLowerCase().trim()
+  if(tEl)filterTeam=tEl.value
+  if(sEl)filterStatus=sEl.value
+
+  const totalStudents=S.rows.length
+  const teamsCount=typeof S.teams_count==='number'?S.teams_count:new Set(S.rows.map(x=>x.team)).size
+  const presentCount=S.rows.filter(x=>x.stamp).length
+  const pendingCount=Math.max(0,totalStudents-presentCount)
+  const pct=totalStudents?Math.round((presentCount/totalStudents)*100):0
+
+  const vrNote=$('#view-note')
+  if(vrNote){
+    if(S.view_r&&S.r&&S.view_r!==S.r){vrNote.hidden=false;vrNote.textContent='Inspecting Round 0'+S.view_r+'. Live scanning is open for Round 0'+S.r+'.'}
+    else if(S.view_r&&!S.r){vrNote.hidden=false;vrNote.textContent='Attendance window is closed. Inspecting Round 0'+S.view_r+' records.'}
+    else{vrNote.hidden=true;vrNote.textContent=''}
+  }
+
+  const statsEl=$('#stats')
+  if(statsEl){
+    if(S.user.role==='admin'){
+      statsEl.innerHTML=`
+        <div class="kpi"><div class="kpi-label">Students</div><div class="kpi-val">${totalStudents}</div><div class="kpi-sub">Registered cohort</div></div>
+        <div class="kpi"><div class="kpi-label">Teams</div><div class="kpi-val">${teamsCount}</div><div class="kpi-sub">Unique teams</div></div>
+        <div class="kpi"><div class="kpi-label">Present · R0${S.view_r||1}</div><div class="kpi-val" style="color:var(--ok-fg)">${presentCount}</div><div class="bar" style="margin-top:4px"><i style="width:${pct}%"></i></div><div class="kpi-sub" style="margin-top:4px">${pct}% checked in</div></div>
+        <div class="kpi"><div class="kpi-label">Pending · R0${S.view_r||1}</div><div class="kpi-val" style="color:var(--warn-fg)">${pendingCount}</div><div class="kpi-sub">${S.my_scans?S.my_scans.total:0} marked by you</div></div>`
+    }else{
+      statsEl.innerHTML=`
+        <div class="kpi"><div class="kpi-label">Present · R0${S.view_r||1}</div><div class="kpi-val" style="color:var(--ok-fg)">${presentCount} / ${totalStudents}</div><div class="bar" style="margin-top:6px"><i style="width:${pct}%"></i></div></div>
+        <div class="kpi"><div class="kpi-label">Pending · R0${S.view_r||1}</div><div class="kpi-val" style="color:var(--warn-fg)">${pendingCount}</div><div class="kpi-sub">${pct}% done</div></div>
+        <div class="kpi"><div class="kpi-label">Teams</div><div class="kpi-val">${teamsCount}</div><div class="kpi-sub">Registered teams</div></div>
+        <div class="kpi"><div class="kpi-label">My scans</div><div class="kpi-val">${S.my_scans?S.my_scans.round:0}</div><div class="kpi-sub">${S.my_scans?S.my_scans.total:0} total</div></div>`
+    }
+  }
+
+  $('#rounds-panel').innerHTML=S.counts.map((x,i)=>{
+    const rn=i+1,isLive=S.r===rn,isAct=S.view_r===rn
+    return `<button type="button" class="alt${isAct?' active':''}" onclick="setViewRound(${rn})">${isLive?'<span class="dot-live"></span>':''}R${rn} · ${x}</button>`
+  }).join('')
+
+  const vtS=$('#vt-students'),vtT=$('#vt-teams')
+  if(vtS&&vtT){vtS.className=viewMode==='students'?'sm':'alt sm';vtT.className=viewMode==='teams'?'sm':'alt sm'}
+
+  if(tEl){
+    const teams=[...new Set(S.rows.map(x=>x.team))].sort((a,b)=>a.localeCompare(b))
+    const cur=tEl.value||filterTeam
+    tEl.innerHTML='<option value="">All teams ('+teams.length+')</option>'+teams.map(t=>`<option value="${esc(t)}"${t===cur?' selected':''}>${esc(t)}</option>`).join('')
+  }
+
+  if(viewMode==='teams'){
+    const map=new Map()
+    for(const x of S.rows){
+      if(filterQ&&!(x.team+' '+x.name+' '+x.roll).toLowerCase().includes(filterQ))continue
+      if(!map.has(x.team))map.set(x.team,{team:x.team,done:0,total:0})
+      const g=map.get(x.team);g.total++;if(x.stamp)g.done++
+    }
+    let groups=[...map.values()].sort((a,b)=>a.team.localeCompare(b.team))
+    if(filterStatus==='pending')groups=groups.filter(g=>g.done<g.total)
+    if(filterStatus==='present')groups=groups.filter(g=>g.done===g.total&&g.total>0)
+    lEl.innerHTML=groups.map(g=>{
+      const gp=g.total?Math.round((g.done/g.total)*100):0
+      return row(
+        `<button type="button" class="team-row-btn" data-team="${esc(g.team)}">${esc(g.team)}</button>`,
+        `<div class="team-progress-wrap"><span class="status-pill ${g.done===g.total&&g.total?'live':'muted'}">${g.done} / ${g.total}</span><div class="bar"><i style="width:${gp}%"></i></div></div>`
+      )
+    }).join('')||'<p style="padding:12px 0"><small>No matching teams found.</small></p>'
+    lEl.querySelectorAll('.team-row-btn').forEach(b=>b.onclick=()=>pickTeam(b.dataset.team))
+  }else{
+    const shown=S.rows.filter(x=>{
+      if(filterTeam&&x.team!==filterTeam)return false
+      if(filterStatus==='pending'&&x.stamp)return false
+      if(filterStatus==='present'&&!x.stamp)return false
+      if(filterQ&&!(x.name+' '+x.team+' '+x.roll+' '+(x.email||'')).toLowerCase().includes(filterQ))return false
+      return true
+    })
+    lEl.innerHTML=shown.map(x=>{
+      const meta=esc(x.team)+' · '+esc(x.roll)
+      const pwBtn=S.user.role==='admin'?`<div style="margin-top:4px"><button type="button" class="ghost sm" style="padding:2px 6px;font-size:11px" onclick="openStudentPw(${x.id})">Reset password</button></div>`:''
+      const statusHtml=x.stamp
+        ?`<span class="status-pill live">✓ ${esc(clock(x.stamp))}</span>${x.marked_by?`<div style="margin-top:3px"><small>by ${esc(x.marked_by)}</small></div>`:''}${pwBtn}`
+        :`<span class="status-pill pending">Pending</span>${pwBtn}`
+      return row(`<strong>${esc(x.name)}</strong><br><small>${meta}</small>`,statusHtml)
+    }).join('')||'<p style="padding:12px 0"><small>No matching students found.</small></p>'
+  }
+  lEl.scrollTop=prevScroll
+}
+
+function emergency(){
+  return `<section class="card student-card" id="emergency-card">
+    <h2>Emergency contacts</h2>
+    ${S.contacts.length?S.contacts.map(c=>`<a class="contact-link" href="tel:${esc(c.phone)}"><strong>${esc(c.label)}</strong><span style="font-family:var(--font-mono)">${esc(c.phone)}</span></a>`).join(''):'<p style="margin-top:8px">Please contact an ISTE volunteer at the venue desk.</p>'}
+  </section>`
+}
+
+function accountCard(){
+  return card(`
+    <h2>My account</h2>
+    <small>${esc(S.user.email)} · ${esc(S.user.role)}</small>
+    <details id="det-pw" style="margin-top:10px">
+      <summary>Change password</summary>
+      <div id="pw-msg" hidden></div>
+      <form id="pw-form">
+        ${pwField('pw-cur','Current password','current-password')}
+        ${pwField('pw-new','New password (8+ characters)','new-password','minlength=8 maxlength=128')}
+        ${pwField('pw-conf','Confirm new password','new-password','minlength=8 maxlength=128')}
+        <button type="submit">Update password</button>
+      </form>
+    </details>
+  `)
+}
+
+function staffDirectory(){
+  if(!S.staff_list)return ''
+  return `<h3 style="margin:20px 0 8px">Staff accounts (${S.staff_list.length})</h3>`+S.staff_list.map(m=>{
+    const isVol=m.role==='volunteer',on=Boolean(m.active)
+    const badges=`<span class="status-pill muted">${esc(m.role)}</span> <span class="status-pill ${on?'live':'off'}">${on?'Active':'Disabled'}</span>`
+    const meta=`${esc(m.email)} · ${m.scans} scans${m.last_login?' · Last login '+dayLabel(m.last_login)+' '+clock(m.last_login):' · Never logged in'}`
+    const btns=isVol?`<div class="staff-actions">${action('Rename','renameStaff('+m.id+')',true,'sm')+action('Reset password','resetStaff('+m.id+')',true,'sm')+action(on?'Disable':'Enable','toggleStaff('+m.id+')',true,'sm')}</div>`:''
+    return `<div class="staff-item"><div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap"><strong>${esc(m.name)}</strong><span>${badges}</span></div><small style="display:block;margin-top:4px">${meta}</small>${btns}</div>`
+  }).join('')
+}
+
+function correctionsCard(){
+  if(S.user.role!=='admin')return ''
+  const items=S.corrections||[]
+  const body=items.length?`<div class="corr-wrap"><table class="corr-table"><thead><tr><th>Student</th><th>Round</th><th>Status</th><th>Admin / Time (IST)</th><th>Reason</th></tr></thead><tbody>${items.map(c=>`<tr><td><strong>${esc(c.student_name||'—')}</strong><br><small>${esc(c.student_roll||'')} · ${esc(c.team||'')}</small></td><td style="font-family:var(--font-mono)">R0${c.r}</td><td><span class="status-pill ${c.present?'live':'off'}">${c.present?'Present':'Absent'}</span></td><td>${esc(c.admin_email||'—')}<br><small>${esc(fullStamp(c.stamp))}</small></td><td>${esc(c.reason||'')}</td></tr>`).join('')}</tbody></table></div>`:'<p style="margin:6px 0 0"><small>No attendance corrections recorded yet.</small></p>'
+  return card(`<div class="card-head"><div><h2>Correction history</h2><small>Latest ${items.length} audit entries · Full log also in Excel export</small></div></div>${body}`,'corrections-panel')
+}
+
+function showCredential(title,name,email,pw){
+  modalMode='cred'
+  modal.innerHTML=`<div class="tag">Save credentials now</div><h2 style="margin:6px 0 10px">${esc(title)}</h2><p><strong>${esc(name)}</strong><br><small>${esc(email)}</small></p><div class="mono-code" id="cred-pw">${esc(pw)}</div><p style="font-size:12.5px">This password is shown only once. Share it privately with the volunteer.</p><button type="button" id="copy-pw">Copy password</button>${action('Done','modal.close()',true)}`
+  modal.showModal()
+  $('#copy-pw').onclick=()=>copyText(pw,$('#copy-pw'),'Copy password')
+}
+
+async function renameStaff(id){
+  const m=S.staff_list.find(x=>x.id===id);if(!m)return
+  const next=prompt('Display name for '+m.email+' (leave blank to use email):',m.name===m.email?'':m.name)
+  if(next===null)return
+  await api('staff/update',{id,action:'rename',name:next})
+  await refresh(true);notice('Volunteer name updated')
+}
+async function resetStaff(id){
+  const m=S.staff_list.find(x=>x.id===id);if(!m)return
+  modalMode='cred'
+  modal.innerHTML=`
+    <div class="tag">Reset staff password</div>
+    <h2 style="margin:6px 0 6px">${esc(m.name)}</h2>
+    <p style="margin-bottom:10px"><small>${esc(m.email)}</small></p>
+    <div id="sr-err" class="err" hidden></div>
+    <label for="sr-pw">Custom password (optional, 8+ chars)</label>
+    <input id="sr-pw" type="text" placeholder="Leave blank to auto-generate">
+    <button type="button" id="sr-go">Reset password</button>
+    ${action('Cancel','modal.close()',true)}`
+  modal.showModal()
+  $('#sr-go').onclick=async()=>{
+    const err=$('#sr-err');err.hidden=true
+    try{
+      const x=await api('staff/update',{id,action:'reset',pw:$('#sr-pw').value})
+      showCredential('Password reset',x.name,x.email,x.pw)
+      await refresh(true)
+    }catch(ex){err.textContent=ex.message;err.hidden=false}
+  }
+}
+function openStudentPw(id){
+  const s=S.rows.find(x=>x.id===id);if(!s)return
+  modalMode='cred'
+  modal.innerHTML=`
+    <div class="tag">Student password</div>
+    <h2 style="margin:6px 0 6px">${esc(s.name)}</h2>
+    <p style="margin-bottom:10px"><small>${esc(s.email)} · Team: ${esc(s.team)}</small></p>
+    <div id="sp-err" class="err" hidden></div>
+    <label for="sp-pw">Custom password (4+ chars)</label>
+    <input id="sp-pw" type="text" placeholder="Enter custom password">
+    <button type="button" id="sp-custom">Set custom password</button>
+    <button type="button" class="alt" id="sp-auto">Generate random password</button>
+    <button type="button" class="alt" id="sp-team">Reset to exact team name</button>
+    ${action('Cancel','modal.close()',true)}`
+  modal.showModal()
+  const run=async(mode,pw='')=>{
+    const err=$('#sp-err');err.hidden=true
+    try{
+      const x=await api('student/password',{id,mode,pw})
+      showCredential('Student password updated',x.name,x.email,x.pw)
+    }catch(ex){err.textContent=ex.message;err.hidden=false}
+  }
+  $('#sp-custom').onclick=()=>run('custom',$('#sp-pw').value)
+  $('#sp-auto').onclick=()=>run('auto')
+  $('#sp-team').onclick=()=>run('team')
+}
+async function toggleStaff(id){
+  const m=S.staff_list.find(x=>x.id===id);if(!m)return
+  const verb=m.active?'Disable':'Enable'
+  if(!confirm(verb+' volunteer '+m.email+'?'+(m.active?' Active sessions will be signed out.':'')))return
+  await api('staff/update',{id,action:'toggle'})
+  await refresh(true);notice('Volunteer '+(m.active?'disabled':'enabled'))
+}
+
+function adminExtras(){
+  const enabledRounds=S.slots.map(([a],i)=>({rn:i+1,a,ok:S.demo||a<=S.now||S.r===i+1}))
+  const anyEnabled=enabledRounds.some(x=>x.ok)
+  return `
+  <details id="det-contacts">
+    <summary>Emergency contact settings</summary>
+    <label for="contactSlot">Contact slot</label>
+    <select id="contactSlot" onchange="loadContact()"><option value="1">Contact 1</option><option value="2">Contact 2</option></select>
+    <label for="cname">Contact name or desk</label><input id="cname" maxlength="60" placeholder="e.g. Help Desk">
+    <label for="cphone">Phone number</label><input type="tel" id="cphone" placeholder="+91 9876543210">
+    <button type="button" onclick="saveContact()">Save contact</button>
+  </details>
+  <details id="det-correct">
+    <summary>Correct attendance</summary>
+    <label for="who">Student</label>
+    <select id="who"><option value="">Choose student</option>${S.rows.map(x=>`<option value="${x.id}">${esc(x.roll||x.id)} · ${esc(x.name)} (${esc(x.team)})</option>`).join('')}</select>
+    <label for="which">Round</label>
+    <select id="which">
+      <option value="">${anyEnabled?'Choose round':'No round open yet'}</option>
+      ${enabledRounds.map(x=>`<option value="${x.rn}"${x.ok?'':' disabled'}>Round 0${x.rn} · ${dayLabel(x.a)} · ${clock(x.a)}${S.r===x.rn?' (Open)':x.ok?'':' (Upcoming)'}</option>`).join('')}
+    </select>
+    ${anyEnabled?'':'<p class="note-banner" style="margin:8px 0 4px">No round has started yet. Open a round in <strong>Attendance session control</strong> above if you need to adjust or test attendance early.</p>'}
+    <label for="statusChange">New status</label>
+    <select id="statusChange"><option>Present</option><option>Absent</option></select>
+    <label for="reason">Reason for correction (required)</label>
+    <input id="reason" maxlength="300" placeholder="Explain why attendance is being adjusted">
+    <button type="button" onclick="correct()" ${anyEnabled?'':'disabled'}>Save correction</button>
+    <small>Recorded permanently with your email and timestamp.</small>
+  </details>`
+}
+
+function sessionControlCard(){
+  const m=S.session_mode||'auto'
+  const pill=m==='open'?`<span class="status-pill live">Manual open · R0${S.r}</span>`:m==='closed'?'<span class="status-pill off">Manually paused</span>':S.r?`<span class="status-pill live">Auto · R0${S.r} live</span>`:'<span class="status-pill muted">Auto · Closed</span>'
+  const defR=S.r||S.manual_round||1
+  return card(`
+    <div class="card-head"><div><h2>Session control</h2><small>Open, pause, or follow IST schedule</small></div>${pill}</div>
+    <label for="sess-round">Select round to open now</label>
+    <select id="sess-round">${S.slots.map(([a,b],i)=>`<option value="${i+1}"${defR===i+1?' selected':''}>Round 0${i+1} · ${dayLabel(a)} · ${clock(a)} – ${clock(b)}</option>`).join('')}</select>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px">
+      <button type="button" onclick="setSession('open')">Open round now</button>
+      <button type="button" class="alt" onclick="setSession('closed')">Pause / Close</button>
+    </div>
+    <button type="button" class="alt" style="margin-top:2px" onclick="setSession('auto')">Use automatic IST schedule</button>
+  `,'session-panel')
+}
+
+async function setSession(mode){
+  const rn=Number($('#sess-round')?.value||1)
+  if(mode==='open'&&!confirm('Manually open Round 0'+rn+' for QR scanning and check-in right now?'))return
+  if(mode==='closed'&&!confirm('Pause/close attendance immediately?'))return
+  await api('session',mode==='open'?{mode,round:rn}:{mode})
+  viewR=mode==='open'?rn:null
+  await refresh(true)
+  notice(mode==='open'?'Round 0'+rn+' is now OPEN':mode==='closed'?'Attendance paused':'Switched to automatic IST schedule')
+}
+
+function manageAccountsCard(){
+  const isStud=acctTab==='students'
+  return card(`
+    <div class="card-head"><div><h2>Manage accounts</h2><small>Add students, volunteers, admins & passwords</small></div></div>
+    <div class="tabs" style="margin-top:4px">
+      ${action('Students',"acctTab='students';staff()",!isStud)}
+      ${action('Volunteers & Admins',"acctTab='staff';staff()",isStud)}
+    </div>
+    ${isStud?`
+      <h3 style="margin:6px 0 4px">Add student manually</h3>
+      <form id="add-student-form">
+        <label for="st-name">Full name</label><input id="st-name" maxlength="90" required placeholder="e.g. Rahul Sharma">
+        <label for="st-email">Unstop email</label><input id="st-email" type="email" required placeholder="rahul@college.edu">
+        <label for="st-team">Team name</label><input id="st-team" maxlength="90" required placeholder="Exact team name">
+        <label for="st-roll">Roll number (optional)</label><input id="st-roll" maxlength="40" placeholder="e.g. 24PA1A0501">
+        <label for="st-pw">Password (optional)</label><input id="st-pw" type="text" maxlength="128" placeholder="Leave blank to use exact team name">
+        <button type="submit">Add student</button>
+      </form>
+      <div class="divider"></div>
+      <h3 style="margin:0 0 4px">Bulk import CSV / Excel</h3>
+      <p style="font-size:12.5px;margin:0 0 6px">Columns: <strong>Name, Unstop Email, Team Name</strong>. Optional: <strong>Roll Number, Password</strong>.</p>
+      <div class="dropzone"><input type="file" accept=".xlsx,.csv" id="upload"></div>
+      ${action('Import roster file','roster()',true)}
+    `:`
+      <h3 style="margin:6px 0 4px">Create volunteer or admin</h3>
+      <form id="add-staff-form">
+        <label for="staff-role">Role</label>
+        <select id="staff-role"><option value="volunteer">Volunteer</option><option value="admin">Admin</option></select>
+        <label for="staff-email">Email</label><input id="staff-email" type="email" required placeholder="name@iste.local">
+        <label for="staff-name">Display name (optional)</label><input id="staff-name" maxlength="90" placeholder="e.g. Ananya K.">
+        <label for="staff-pw">Password (optional, 8+ chars)</label><input id="staff-pw" type="text" maxlength="128" placeholder="Leave blank to auto-generate">
+        <button type="submit">Create account</button>
+      </form>
+      <div class="divider"></div>
+      <div id="staff-dir">${staffDirectory()}</div>
+    `}
+  `,'manage-accounts')
+}
+
+function loadContact(){
+  const slot=$('#contactSlot');if(!slot)return
+  const c=S.contacts.find(item=>item.id===Number(slot.value))||{}
+  $('#cname').value=c.label||'';$('#cphone').value=c.phone||''
+}
+async function saveContact(){
+  await api('contact',{slot:Number($('#contactSlot').value),label:$('#cname').value,phone:$('#cphone').value})
+  await refresh(true);notice('Emergency contact saved')
+}
+async function correct(){
+  const student=+$('#who').value,round=+$('#which').value,reason=$('#reason').value.trim(),status=$('#statusChange').value
+  if(!student||!round||reason.length<3)return notice('Choose a student and round, and enter a reason (3+ chars)')
+  if(!confirm($('#who').selectedOptions[0].text+' · Round 0'+round+' · '+status+'?'))return
+  await api('correct',{student,round,reason,present:status==='Present'})
+  await refresh(true);notice('Correction recorded')
+}
+
+function staff(){
+  const admin=S.user.role==='admin'
+  const openIds=[...document.querySelectorAll('details[id][open]')].map(d=>d.id)
+  const roundOpts=S.slots.map(([a],i)=>`<option value="${i+1}"${S.view_r===i+1?' selected':''}>Round 0${i+1} · ${dayLabel(a)}${S.r===i+1?' (Live)':''}</option>`).join('')
+
+  const leftHtml=`
+    ${card(`
+      <div class="card-head"><h2>Verify a student</h2>${S.r?`<span class="status-pill live">R0${S.r} Live</span>`:'<span class="status-pill muted">Closed</span>'}</div>
+      ${S.r?`
+        <div id="scanner-box" class="scanner-box" hidden>
+          <video playsinline muted></video>
+          <div class="scanner-frame"></div>
+        </div>
+        <div id="scan-warn" class="note-banner" hidden></div>
+        <div class="cam-actions">
+          <button type="button" id="cam-btn" onclick="camera()">Scan QR code</button>
+          <button type="button" id="switch-cam" class="alt" hidden onclick="switchCamera()">Switch camera</button>
+        </div>
+        <form id="code-form" style="margin-top:8px">
+          <label for="code">Or enter 6-character manual code</label>
+          <input id="code" required maxlength="6" minlength="6" placeholder="ABC123" autocapitalize="characters" autocomplete="off" spellcheck="false" oninput="this.value=this.value.toUpperCase().replace(/[^A-Z0-9]/g,'')">
+          <button type="submit" class="alt">Check code →</button>
+        </form>
+      `:'<p style="margin:0">QR scanning and manual check-in open automatically during each scheduled attendance window.</p>'}
+    `,'scanner-panel')}
+    ${admin?sessionControlCard():''}
+    ${admin?card(`
+      <h2>Admin controls</h2>
+      ${S.demo?`<label for="sim-r">Simulate attendance window</label><select id="sim-r" onchange="practice(this.value)">${Array.from({length:8},(_,i)=>`<option value="${i}"${S.r===i?' selected':''}>${i?'Round 0'+i:'Closed'}</option>`).join('')}</select>`:''}
+      <button type="button" onclick="fileGo('export','Attendance.xlsx')" style="margin-top:12px">Export attendance (.xlsx)</button>
+      ${S.demo?action(S.released?'Reset demo certificates':'Simulate event completion','release()',true):'<p style="font-size:13px;margin:4px 0 10px"><small>Certificates unlock automatically at noon IST on 31 Dec 2026.</small></p>'}
+      ${adminExtras()}
+    `,'admin-tools'):''}
+    ${admin?manageAccountsCard():''}
+    ${accountCard()}
+  `
+
+  const volHistHtml=!admin?card(`
+    <div class="card-head"><div><h2>My check-in history</h2><small>Select a round to view students you checked in</small></div></div>
+    <div id="vol-round-tabs" class="round-chips"></div>
+    <div id="vol-history"></div>
+  `,'history-panel'):''
+
+  const overviewHtml=card(`
+    <div class="card-head">
+      <h2 style="margin:0">${admin?'Attendance overview':'Round check-ins'}</h2>
+      <select id="view-round" aria-label="Inspect round" style="width:auto;padding:8px 12px;font-size:13px" onchange="setViewRound(this.value)">${roundOpts}</select>
+    </div>
+    <div id="view-note" class="note-banner" hidden></div>
+    <div id="stats" class="kpi-grid"></div>
+    <div id="rounds-panel" class="round-chips"></div>
+    <div class="filter-bar" id="students-panel">
+      <input id="search" placeholder="Search name, team, roll or email…" value="${esc(filterQ)}" oninput="list()">
+      <select id="team-filter" aria-label="Filter by team" onchange="list()"></select>
+      <select id="status-filter" aria-label="Filter by status" onchange="list()">
+        <option value="all"${filterStatus==='all'?' selected':''}>All statuses</option>
+        <option value="pending"${filterStatus==='pending'?' selected':''}>Pending only</option>
+        <option value="present"${filterStatus==='present'?' selected':''}>Present only</option>
+      </select>
+    </div>
+    <div class="view-toggle">
+      <button type="button" id="vt-students" class="sm" onclick="setViewMode('students')">Students</button>
+      <button type="button" id="vt-teams" class="alt sm" onclick="setViewMode('teams')">Teams</button>
+    </div>
+    <div id="list"></div>
+  `,'overview-panel')
+
+  main.innerHTML=`
+    <div class="staff-hero">
+      <div>
+        <div class="tag">${esc(S.user.role)} ${S.r?'<span class="status-pill live" style="margin-left:6px">Round 0'+S.r+' open</span>':'<span class="status-pill muted" style="margin-left:6px">Attendance closed</span>'}</div>
+        <h1>${esc(S.user.name)}</h1>
+        <p id="timer"></p>
+      </div>
+      <div class="sync-bar">
+        <span id="sync-status"></span>
+        ${action('Refresh','refresh(true)',true,'sm')}
+      </div>
+    </div>
+    <div class="grid-staff">
+      <div>${leftHtml}</div>
+      <div>${volHistHtml}${overviewHtml}${admin?correctionsCard():''}${schedule()}</div>
+    </div>`
+
+  for(const id of openIds){const el=document.getElementById(id);if(el)el.open=true}
+  if(admin){
+    loadContact()
+    const sf=$('#add-student-form');if(sf)sf.onsubmit=addStudent
+    const af=$('#add-staff-form');if(af)af.onsubmit=volunteer
+  }
+  if(S.r)$('#code-form').onsubmit=e=>{e.preventDefault();lookup($('#code').value)}
+  $('#pw-form').onsubmit=changePassword
+  updateSyncBar()
+  renderVolunteerHistory()
+  list()
+}
+
+function renderVolunteerHistory(){
+  const el=$('#vol-history'),tabs=$('#vol-round-tabs')
+  if(!el||!tabs)return
+  const round=Number(S.view_r||1)
+  const counts=S.my_scans_by_round||Array(7).fill(0)
+  tabs.innerHTML=counts.map((cnt,i)=>{
+    const rn=i+1
+    return `<button type="button" class="alt${rn===round?' active':''}" onclick="setViewRound(${rn})">R${rn} · ${cnt}</button>`
+  }).join('')
+  const items=(S.rows||[]).filter(x=>x.stamp&&x.marked_by_email===S.user.email)
+  el.innerHTML=items.length
+    ?items.map(x=>row(`<strong>${esc(x.name)}</strong><br><small>${esc(x.roll)} · ${esc(x.team)}</small>`,`<span class="status-pill live">${esc(clock(x.stamp))}</span>`)).join('')
+    :`<p style="margin:6px 0 0"><small>No check-ins recorded by you in Round 0${round} yet.</small></p>`
+}
+
+async function changePassword(e){
+  e.preventDefault()
+  const msg=$('#pw-msg'),cur=$('#pw-cur').value,np=$('#pw-new').value,cf=$('#pw-conf').value
+  msg.hidden=true;msg.className='err'
+  if(np.length<8){msg.textContent='New password must be at least 8 characters';msg.hidden=false;return}
+  if(np!==cf){msg.textContent='New passwords do not match';msg.hidden=false;return}
+  try{
+    const res=await api('password',{current:cur,new:np})
+    msg.className='ok-box';msg.textContent=res.message||'Password updated';msg.hidden=false
+    $('#pw-form').reset()
+  }catch(ex){msg.textContent=ex.message;msg.hidden=false}
+}
+async function practice(r){viewR=+r||1;await api('practice',{r:+r});refresh(true)}
+async function release(){if(confirm(S.released?'Pause downloads?':'Release certificates to every student?')){await api('release',{on:!S.released});refresh(true)}}
+async function roster(){
+  const file=$('#upload').files[0];if(!file)return notice('Choose a CSV or Excel roster first')
+  notice('Importing students…')
+  const count=await api('import',file)
+  notice(count+' students imported')
+  refresh(true)
+}
+async function addStudent(e){
+  e.preventDefault()
+  const payload={
+    name:$('#st-name').value.trim(),
+    email:$('#st-email').value.trim(),
+    team:$('#st-team').value.trim(),
+    roll:$('#st-roll').value.trim(),
+    pw:$('#st-pw').value
+  }
+  const x=await api('student/add',payload)
+  $('#add-student-form').reset()
+  showCredential('Student added',x.name,x.email,x.pw)
+  await refresh(true)
+}
+async function volunteer(e){
+  if(e)e.preventDefault()
+  const email=$('#staff-email').value.trim(),name=$('#staff-name').value.trim(),role=$('#staff-role')?.value||'volunteer',pw=$('#staff-pw')?.value||''
+  if(!email)return notice('Enter an email address')
+  const x=await api('staff',{email,name,role,pw})
+  $('#add-staff-form')?.reset()
+  showCredential((x.role==='admin'?'Admin':'Volunteer')+' created',x.name,x.email,x.pw)
+  await refresh(true)
+}
+
+function stop(){
+  if(scanTimer){clearTimeout(scanTimer);scanTimer=null}
+  stream?.getTracks().forEach(x=>x.stop());stream=null
+  const box=$('#scanner-box'),btn=$('#cam-btn'),sw=$('#switch-cam'),warn=$('#scan-warn')
+  if(box)box.hidden=true
+  if(btn)btn.textContent='Scan QR code'
+  if(sw)sw.hidden=true
+  if(warn){warn.hidden=true;warn.textContent=''}
+}
+async function switchCamera(){
+  if(videoDevices.length<2)return
+  camIndex=(camIndex+1)%videoDevices.length
+  stop();await startCamera(videoDevices[camIndex].deviceId)
+}
+async function startCamera(deviceId){
+  const box=$('#scanner-box'),v=box?.querySelector('video')
+  if(!box||!v)return
+  const c=document.createElement('canvas'),ctx=c.getContext('2d',{willReadFrequently:true})
+  if(typeof jsQR!=='function')return notice('QR scanner library failed to load. Enter the 6-character code instead.')
+  if(!navigator.mediaDevices?.getUserMedia)return notice('Camera unavailable. Open over HTTPS or enter the code manually.')
+  try{
+    const constraints=deviceId?{video:{deviceId:{exact:deviceId},width:{ideal:640}}}:{video:{facingMode:{ideal:'environment'},width:{ideal:640}}}
+    stream=await navigator.mediaDevices.getUserMedia(constraints)
+    try{
+      videoDevices=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='videoinput')
+      const sw=$('#switch-cam');if(sw)sw.hidden=videoDevices.length<2
+    }catch{}
+    v.srcObject=stream;box.hidden=false;await v.play()
+    const btn=$('#cam-btn');if(btn)btn.textContent='Stop camera'
+  }catch(ex){
+    stop()
+    return notice(ex?.name==='NotAllowedError'?'Camera permission denied. Allow camera access or enter the 6-character code.':'Unable to start camera. Use HTTPS or enter the code manually.')
+  }
+  async function scan(){
+    if(!stream||!v.isConnected)return
+    if(Date.now()>=scanCooldownUntil&&v.videoWidth&&v.videoHeight){
+      c.width=v.videoWidth;c.height=v.videoHeight;ctx.drawImage(v,0,0)
+      const hit=jsQR(ctx.getImageData(0,0,c.width,c.height).data,c.width,c.height)
+      if(hit&&hit.data){
+        const val=String(hit.data).trim().toUpperCase()
+        if(/^[A-Z0-9]{6}$/.test(val)){
+          const ok=await lookup(val)
+          if(ok)return
+        }else{
+          scanCooldownUntil=Date.now()+1800
+          const w=$('#scan-warn')
+          if(w){w.textContent='Invalid QR code scanned. Hold a valid ABHINAVA pass inside the frame.';w.hidden=false}
+        }
+      }
+    }
+    if(stream&&v.isConnected)scanTimer=setTimeout(scan,200)
+  }
+  scan()
+}
+async function camera(){if(stream)return stop();await startCamera(null)}
+
+async function lookup(code){
+  const clean=String(code||'').trim().toUpperCase(),r=S.r
+  let x
+  try{x=await api('lookup',{code:clean,r})}
+  catch(ex){
+    if(stream){
+      scanCooldownUntil=Date.now()+2000
+      const w=$('#scan-warn');if(w){w.textContent=ex.message;w.hidden=false}
+      notice(ex.message)
+      return false
+    }
+    throw ex
+  }
+  stop()
+  modalMode='lookup';modalRound=r
+  const markedInfo=x.done&&x.marked_at?`<p style="margin:6px 0 0"><small>Checked in at ${esc(clockSec(x.marked_at))}${x.marked_by?' by '+esc(x.marked_by):''}</small></p>`:''
+  modal.innerHTML=`
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px">
+      <span class="tag">Round 0${r}</span>
+      <span class="status-pill ${x.done?'pending':'live'}">${x.done?'Already present':'Ready to record'}</span>
+    </div>
+    <h2>${esc(x.name)}</h2>
+    <p style="margin:4px 0 10px">${esc(x.team)} · ${esc(x.roll||x.id)}</p>
+    <div id="modal-warn" class="note-banner" hidden></div>
+    <div id="modal-err" class="err" role="alert" hidden></div>
+    ${x.done?markedInfo+'<div style="height:10px"></div>':'<p style="font-size:13.5px">Confirm the student’s identity before recording attendance.</p><button type="button" id="mark">Mark present ✓</button>'}
+    ${action('Close','modal.close()',true)}
+  `
+  modal.showModal()
+  if(!x.done){
+    const markBtn=$('#mark');markBtn.focus({preventScroll:true})
+    markBtn.onclick=async()=>{
+      const err=$('#modal-err');err.hidden=true;markBtn.disabled=true;markBtn.textContent='Recording…'
+      try{
+        const result=await api('mark',{code:clean,r,id:x.id})
+        modal.close();notice(result.message)
+        const codeEl=$('#code');if(codeEl)codeEl.value=''
+        refresh(true)
+      }catch(ex){
+        err.textContent=ex.message;err.hidden=false;markBtn.disabled=false;markBtn.textContent='Mark present ✓'
+      }
+    }
+  }
+  return true
+}
+
+async function logout(){await api('logout');location.reload()}
+
+async function refresh(force=false,silent=false){
+  if(loading)return;loading=true
+  try{
+    const payload=viewR!==null&&S?.user&&S.user.role!=='student'?{view_r:viewR}:{}
+    const next=await api('state',payload),old=S
+    S=next;offset=S.now*1000-Date.now()
+    lastSync=Date.now();syncErr=''
+    if(S.user&&S.user.role!=='student'&&viewR===null)viewR=S.view_r
+    if(modal.open&&modalMode==='lookup'&&S.r!==modalRound){
+      const w=$('#modal-warn'),m=$('#mark')
+      if(w){w.textContent='Round changed or closed. Close this dialog and scan again.';w.hidden=false}
+      if(m)m.disabled=true
+    }
+    if(!force&&old&&old.user?.id===S.user?.id&&old.r===S.r&&old.released===S.released&&JSON.stringify(old.contacts)===JSON.stringify(S.contacts)){
+      if(!S.user)return
+      if(S.rows){
+        const sd=$('#staff-dir');if(sd&&S.staff_list)sd.innerHTML=staffDirectory()
+        const cp=$('#corrections-panel');if(cp&&S.user.role==='admin')cp.outerHTML=correctionsCard()
+        updateSyncBar();renderVolunteerHistory();list();return
+      }
+      if(JSON.stringify(S.team)===JSON.stringify(old.team)&&JSON.stringify(S.history)===JSON.stringify(old.history))return
+    }
+    if(modal.open&&modalMode!=='cred'&&modalMode!=='lookup')modal.close()
+    if(S.user?.id!==old?.user?.id||S.r!==old?.r)stop()
+    document.body.classList.toggle('guest',!S.user)
+    document.body.classList.toggle('student-session',S.user?.role==='student')
+    document.body.classList.toggle('staff-session',Boolean(S.user&&S.user.role!=='student'))
+    if(!S.user){
+      if(modal.open)modal.close()
+      $('#right').innerHTML=`<span class="status-pill muted">${S.demo?'Demo':'IST'}</span><button type="button" id="enter" onclick="enterAs('student')">Login ↗</button><button type="button" id="toggle" aria-label="Open menu" aria-expanded="false" aria-controls="drawer" onclick="this.setAttribute('aria-expanded','true');drawerEl.showModal()">☰</button>`
+      $('#drawer-auth').hidden=false;$('#drawer-signout').hidden=true
+      return landing()
+    }
+    $('#drawer-auth').hidden=true;$('#drawer-signout').hidden=false
+    if(S.user.role==='student'){
+      $('#right').innerHTML=`<button type="button" id="toggle" aria-label="Open menu" aria-expanded="false" aria-controls="drawer" onclick="this.setAttribute('aria-expanded','true');drawerEl.showModal()">☰</button>`
+    }else{
+      $('#right').innerHTML=`<span class="status-pill ${S.r?'live':'muted'}">${S.demo?'Demo':S.r?'R0'+S.r+' Live':'Closed'}</span>${action('Sign out','logout()',true,'sm')}`
+    }
+    drawerEl.close()
+    if(S.rows)staff();else student()
+    main.insertAdjacentHTML('beforeend',emergency())
+    if(S.user.role!=='student')main.insertAdjacentHTML('beforeend',staffBottomNav(S.user.role==='admin'))
+    tick()
+  }catch(ex){
+    if(silent){syncErr='Offline — retrying…';updateSyncBar()}
+    else notice(ex.message||'Unable to reach server')
+  }finally{loading=false}
+}
+refresh();setInterval(tick,1000);setInterval(()=>refresh(false,true),12000)
+</script>
+</body>
+</html>

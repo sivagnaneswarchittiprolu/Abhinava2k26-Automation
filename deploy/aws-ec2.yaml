@@ -1,0 +1,230 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: >-
+  ABHINAVA 2K26 ISTE Attendance Portal single-EC2 Docker Compose + Caddy HTTPS stack
+  with encrypted EBS storage and optional IAM instance profile for SSM/S3 backups.
+
+Metadata:
+  AWSToolsMetrics:
+    AWSAgentToolkit: aws-cloudformation@3
+
+Parameters:
+  InstanceType:
+    Type: String
+    Default: t3.small
+    AllowedValues: [t3.small, t3.medium, t3.micro]
+    Description: EC2 instance type (t3.small recommended for 230-student burst + Caddy).
+  AmiId:
+    Type: AWS::SSM::Parameter::Value<AWS::EC2::Image::Id>
+    Default: /aws/service/canonical/ubuntu/server/24.04/stable/current/amd64/hvm/ebs-gp3/ami-id
+    Description: Latest Canonical Ubuntu 24.04 LTS AMI (resolved automatically in the target region).
+  VpcId:
+    Type: AWS::EC2::VPC::Id
+    Description: VPC ID where the EC2 instance will run (e.g., default VPC).
+  SubnetId:
+    Type: AWS::EC2::Subnet::Id
+    Description: Public subnet ID in the selected VPC.
+  ExistingInstanceProfile:
+    Type: String
+    Default: ''
+    Description: Optional pre-existing IAM instance profile name (leave empty if PowerUserAccess cannot create IAM roles).
+  BackupBucketName:
+    Type: String
+    Default: ''
+    Description: Optional existing private S3 bucket name for off-host SQLite backups.
+  CreateNewBackupBucket:
+    Type: String
+    Default: 'true'
+    AllowedValues: ['true', 'false']
+    Description: Create a new private encrypted S3 bucket when no existing bucket is specified.
+
+Conditions:
+  HasInstanceProfile: !Not [!Equals [!Ref ExistingInstanceProfile, '']]
+  ShouldCreateBucket: !And
+    - !Equals [!Ref CreateNewBackupBucket, 'true']
+    - !Equals [!Ref BackupBucketName, '']
+  HasAnyBucket: !Or
+    - !Condition ShouldCreateBucket
+    - !Not [!Equals [!Ref BackupBucketName, '']]
+
+Resources:
+  BackupBucket:
+    Type: AWS::S3::Bucket
+    Condition: ShouldCreateBucket
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Metadata:
+      com.aws.cloudformation.Context:
+        why: Stores encrypted online SQLite backups of attendance records outside the EC2 volume.
+        must: Stay completely private with HTTPS-only access and retained on stack deletion.
+        mutability: replace-forbidden
+    Properties:
+      BucketName: !Sub "${AWS::StackName}-backups-${AWS::AccountId}"
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault:
+              SSEAlgorithm: AES256
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      VersioningConfiguration:
+        Status: Enabled
+      LifecycleConfiguration:
+        Rules:
+          - Id: ExpireOldBackups
+            Status: Enabled
+            ExpirationInDays: 30
+            NoncurrentVersionExpiration:
+              NoncurrentDays: 30
+
+  BackupBucketPolicy:
+    Type: AWS::S3::BucketPolicy
+    Condition: ShouldCreateBucket
+    Metadata:
+      com.aws.cloudformation.Context:
+        why: Enforces TLS-only access to student attendance backups.
+        must: Deny any non-HTTPS S3 request.
+    Properties:
+      Bucket: !Ref BackupBucket
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Sid: DenyInsecureTransport
+            Effect: Deny
+            Principal: '*'
+            Action: 's3:*'
+            Resource:
+              - !GetAtt BackupBucket.Arn
+              - !Sub "${BackupBucket.Arn}/*"
+            Condition:
+              Bool:
+                aws:SecureTransport: false
+
+  PortalSecurityGroup:
+    Type: AWS::EC2::SecurityGroup
+    Metadata:
+      com.aws.cloudformation.Context:
+        why: Exposes only HTTP/HTTPS for Caddy Let's Encrypt issuance and TLS traffic.
+        must: Keep port 8727 closed and avoid permanent port 22 SSH exposure.
+    Properties:
+      GroupDescription: ABHINAVA 2K26 Attendance Portal (HTTP/HTTPS only)
+      VpcId: !Ref VpcId
+      SecurityGroupIngress:
+        - IpProtocol: tcp
+          FromPort: 80
+          ToPort: 80
+          CidrIp: 0.0.0.0/0
+          Description: HTTP redirect and ACME challenge
+        - IpProtocol: tcp
+          FromPort: 443
+          ToPort: 443
+          CidrIp: 0.0.0.0/0
+          Description: HTTPS traffic
+        - IpProtocol: udp
+          FromPort: 443
+          ToPort: 443
+          CidrIp: 0.0.0.0/0
+          Description: HTTP/3 (QUIC)
+
+  PortalInstance:
+    Type: AWS::EC2::Instance
+    Metadata:
+      com.aws.cloudformation.Context:
+        why: Runs portal + Caddy containers on a persistent encrypted EBS volume for 28-31 Dec 2026.
+        must: Require IMDSv2 and encrypt the EBS volume at rest.
+    Properties:
+      InstanceType: !Ref InstanceType
+      ImageId: !Ref AmiId
+      IamInstanceProfile: !If [HasInstanceProfile, !Ref ExistingInstanceProfile, !Ref AWS::NoValue]
+      NetworkInterfaces:
+        - DeviceIndex: 0
+          AssociatePublicIpAddress: true
+          SubnetId: !Ref SubnetId
+          GroupSet:
+            - !Ref PortalSecurityGroup
+      MetadataOptions:
+        HttpTokens: required
+        HttpEndpoint: enabled
+      BlockDeviceMappings:
+        - DeviceName: /dev/sda1
+          Ebs:
+            VolumeType: gp3
+            VolumeSize: 20
+            Encrypted: true
+            DeleteOnTermination: false
+      Tags:
+        - Key: Name
+          Value: !Sub "${AWS::StackName}-portal"
+        - Key: Event
+          Value: ABHINAVA-2K26
+      UserData:
+        Fn::Base64: !Sub
+          - |
+            #!/bin/bash
+            set -euo pipefail
+            export DEBIAN_FRONTEND=noninteractive
+
+            apt-get update
+            apt-get install -y --no-install-recommends ca-certificates curl gnupg sqlite3 unzip cron
+
+            # Install Docker Engine + Compose plugin from official repo
+            install -m 0755 -d /etc/apt/keyrings
+            curl -fsSL https://download.docker.com/linux/ubuntu/gpg | gpg --dearmor -o /etc/apt/keyrings/docker.gpg
+            chmod a+r /etc/apt/keyrings/docker.gpg
+            echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.gpg] https://download.docker.com/linux/ubuntu $(. /etc/os-release && echo $VERSION_CODENAME) stable" \
+              > /etc/apt/sources.list.d/docker.list
+            apt-get update
+            apt-get install -y --no-install-recommends docker-ce docker-ce-cli containerd.io docker-compose-plugin
+            usermod -aG docker ubuntu
+
+            # Install AWS CLI v2 for optional S3 SQLite backups (when IAM role is attached)
+            curl -fsSL "https://awscli.amazonaws.com/awscli-exe-linux-x86_64.zip" -o /tmp/awscliv2.zip
+            unzip -q /tmp/awscliv2.zip -d /tmp
+            /tmp/aws/install
+            rm -rf /tmp/aws /tmp/awscliv2.zip
+
+            # Persistent app, SQLite data, and local backup directories (UID 1000 matches container appuser)
+            mkdir -p /opt/abhinava/app /opt/abhinava/data /opt/abhinava/backups
+            chown -R 1000:1000 /opt/abhinava/data
+            chmod 700 /opt/abhinava/data /opt/abhinava/backups
+
+            # Store backup config for root cron
+            cat > /etc/abhinava-backup.env <<EOF
+            BACKUP_BUCKET=${ResolvedBucket}
+            AWS_REGION=${AWS::Region}
+            DB_PATH=/opt/abhinava/data/event.sqlite
+            LOCAL_BACKUP_DIR=/opt/abhinava/backups
+            EOF
+            chmod 600 /etc/abhinava-backup.env
+
+            # Ensure NTP clock sync for exact IST round boundaries
+            timedatectl set-ntp true || true
+          - ResolvedBucket: !If
+              - ShouldCreateBucket
+              - !Ref BackupBucket
+              - !If [HasAnyBucket, !Ref BackupBucketName, '']
+
+  PortalEip:
+    Type: AWS::EC2::EIP
+    Metadata:
+      com.aws.cloudformation.Context:
+        why: Stable public IP so sslip.io or cPanel DNS A record stays valid across reboots.
+    Properties:
+      Domain: vpc
+      InstanceId: !Ref PortalInstance
+
+Outputs:
+  InstanceId:
+    Value: !Ref PortalInstance
+    Description: EC2 Instance ID for EC2 Instance Connect / SSM access.
+  PublicIp:
+    Value: !Ref PortalEip
+    Description: Stable Elastic IP (convert dots to dashes + .sslip.io for immediate HTTPS).
+  BackupBucketName:
+    Condition: HasAnyBucket
+    Value: !If [ShouldCreateBucket, !Ref BackupBucket, !Ref BackupBucketName]
+    Description: Private S3 bucket for encrypted SQLite backups (attach an IAM role to enable automatic uploads).
+  SecurityGroupId:
+    Value: !Ref PortalSecurityGroup
+    Description: Security group ID (80/443 only; open 22 temporarily only when deploying).

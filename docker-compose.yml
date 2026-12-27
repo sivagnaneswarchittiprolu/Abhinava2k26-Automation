@@ -1,0 +1,18 @@
+services:
+  portal:
+    build: .
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8727:8727"
+    environment:
+      HOST: "0.0.0.0"
+      PORT: "8727"
+      ABH_DATA: "/data"
+      SKIP_VENDOR_LIB: "1"
+      HTTPS_ONLY: "0"
+      TRUST_PROXY: "0"
+    volumes:
+      - portal_data:/data
+
+volumes:
+  portal_data:

@@ -1,0 +1,49 @@
+# Production overlay with automatic HTTPS via Caddy (same pattern as HackBid).
+# Usage on EC2:
+#   DOMAIN=13-200-10-20.sslip.io \
+#   docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
+#
+# To switch later to your cPanel subdomain, update DOMAIN=abhinava.iste.vishnu.edu.in
+# after creating the A record -> EC2 Elastic IP, then re-run the same command.
+services:
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      DOMAIN: ${DOMAIN:?Set DOMAIN (e.g. 13-200-10-20.sslip.io or abhinava.iste.vishnu.edu.in)}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      portal:
+        condition: service_healthy
+    deploy:
+      resources:
+        limits:
+          memory: 256M
+
+  portal:
+    # Keep port 8727 internal only; Caddy terminates HTTPS on 80/443
+    ports: !reset []
+    environment:
+      HTTPS_ONLY: "1"
+      TRUST_PROXY: "1"
+      # Higher per-IP threshold for shared campus Wi-Fi / NAT while keeping per-account limits
+      THROTTLE_IP_PER_MIN: "300"
+      THROTTLE_ACCT_PER_5MIN: "30"
+      THROTTLE_AI_PER_MIN: "10"
+    volumes:
+      - /opt/abhinava/data:/data
+    deploy:
+      resources:
+        limits:
+          memory: 1024M
+
+volumes:
+  caddy_data:
+  caddy_config:

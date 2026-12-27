@@ -1,0 +1,71 @@
+name: Deploy to AWS EC2
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm_deploy:
+        description: 'Type DEPLOY to rebuild and restart the live EC2 portal container'
+        required: true
+        type: string
+
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  deploy:
+    name: Deploy to EC2 (Docker Compose)
+    if: inputs.confirm_deploy == 'DEPLOY'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Configure AWS credentials via GitHub OIDC
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION || 'ap-south-2' }}
+
+      - name: Package application tarball (excluding git, libs, tests, local data)
+        run: |
+          tar --exclude='.git' --exclude='.github' --exclude='lib' --exclude='tests' \
+            --exclude='*.sqlite*' --exclude='*.db*' --exclude='*.dpapi' \
+            --exclude='*.xlsx' --exclude='*.pdf' --exclude='__pycache__' \
+            --exclude='*.pyc' --exclude='.env*' \
+            -czf /tmp/abhinava-portal.tar.gz .
+
+      - name: Upload and rebuild portal container via EC2 Instance Connect
+        env:
+          INSTANCE_ID: ${{ vars.EC2_INSTANCE_ID }}
+          INSTANCE_AZ: ${{ vars.EC2_AZ }}
+          PUBLIC_IP: ${{ vars.EC2_PUBLIC_IP }}
+          SG_ID: ${{ vars.EC2_SG_ID }}
+        run: |
+          set -euo pipefail
+          RUNNER_IP="$(curl -fsS https://api.ipify.org)"
+          RULE_ID="$(aws ec2 authorize-security-group-ingress \
+            --group-id "$SG_ID" --protocol tcp --port 22 \
+            --cidr "${RUNNER_IP}/32" \
+            --query 'SecurityGroupRules[0].SecurityGroupRuleId' --output text)"
+          trap 'aws ec2 revoke-security-group-ingress --group-id "$SG_ID" --security-group-rule-ids "$RULE_ID" >/dev/null || true' EXIT
+
+          ssh-keygen -t ed25519 -N '' -f /tmp/deploy_key -q
+          aws ec2-instance-connect send-ssh-public-key \
+            --instance-id "$INSTANCE_ID" \
+            --availability-zone "$INSTANCE_AZ" \
+            --instance-os-user ubuntu \
+            --ssh-public-key file:///tmp/deploy_key.pub >/dev/null
+
+          scp -i /tmp/deploy_key -o StrictHostKeyChecking=no \
+            /tmp/abhinava-portal.tar.gz "ubuntu@${PUBLIC_IP}:/home/ubuntu/abhinava-portal.tar.gz"
+
+          ssh -i /tmp/deploy_key -o StrictHostKeyChecking=no "ubuntu@${PUBLIC_IP}" '
+            set -euo pipefail
+            sudo bash -c "set -a && . /etc/abhinava-backup.env && set +a && /usr/local/bin/abhinava-backup"
+            sudo tar -xzf /home/ubuntu/abhinava-portal.tar.gz -C /opt/abhinava/app
+            sudo chown -R ubuntu:ubuntu /opt/abhinava/app
+            cd /opt/abhinava/app
+            sudo docker compose -f docker-compose.yml -f docker-compose.prod.yml --env-file /opt/abhinava/app/.env up -d --build --no-deps portal
+            rm -f /home/ubuntu/abhinava-portal.tar.gz
+          '
