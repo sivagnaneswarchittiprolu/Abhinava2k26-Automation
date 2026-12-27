@@ -303,19 +303,21 @@ class PortalVolunteerTests(unittest.TestCase):
         self.assertEqual(look2['marked_by'], 'ISTE Volunteer')
         self.assertIsNotNone(look2['marked_at'])
 
-        # Volunteer dashboard state shows my_scans and row attribution
+        # Volunteer dashboard state shows my_scans and MASKED student rows (unmasked only on /lookup scan)
         st, vstate, _ = self.post('/state', {'view_r': 1}, cookie=vol_cookie)
         self.assertEqual(st, 200)
         self.assertEqual(vstate['my_scans'], {'round': 1, 'total': 1})
-        rahul_row = next(x for x in vstate['rows'] if x['name'] == 'Rahul')
+        rahul_row = next(x for x in vstate['rows'] if x['id'] == look['id'])
         self.assertEqual(rahul_row['marked_by'], 'ISTE Volunteer')
-        self.assertIn('email', rahul_row)
+        self.assertNotEqual(rahul_row['name'], 'Rahul')
+        self.assertNotIn('rahul@example.com', rahul_row['email'])
+        self.assertTrue(rahul_row.get('masked'))
 
         # Inspecting round 2 shows Rahul pending there while round 1 has 1 check-in
         st, vstate2, _ = self.post('/state', {'view_r': 2}, cookie=vol_cookie)
         self.assertEqual(st, 200)
         self.assertEqual(vstate2['view_r'], 2)
-        rahul_r2 = next(x for x in vstate2['rows'] if x['name'] == 'Rahul')
+        rahul_r2 = next(x for x in vstate2['rows'] if x['id'] == look['id'])
         self.assertIsNone(rahul_r2['stamp'])
 
     def test_auth_log_never_stores_passwords(self):
@@ -665,14 +667,30 @@ class PortalVolunteerTests(unittest.TestCase):
         self.assertEqual(self.post('/score', {'team': 'No Such Team', 'round': 1, 'score': 10}, cookie=admin_cookie)[0], 400)
         self.assertEqual(self.post('/score', {'team': 'Code Titans', 'round': 1, 'score': 1001}, cookie=admin_cookie)[0], 400)
 
-        # Student sees leaderboard with ties ranked 1, 1, 3 and NO admin notes
+        # Student sees own team name unmasked and OTHER teams masked as irreversible Team-XXXX HMAC aliases
         _, sstate, _ = self.post('/state', {}, cookie=rahul_cookie)
         self.assertTrue(sstate['leaderboard_visible'])
-        lb = {x['team']: x for x in sstate['leaderboard']}
-        self.assertEqual((lb['Beta Bots']['rank'], lb['Beta Bots']['total']), (1, 55.0))
-        self.assertEqual((lb['Code Titans']['rank'], lb['Code Titans']['total']), (1, 55.0))
-        self.assertEqual((lb['Gamma Grid']['rank'], lb['Gamma Grid']['total']), (3, 30.0))
-        self.assertNotIn('notes', lb['Code Titans'])
+        mine = next(x for x in sstate['leaderboard'] if x['is_mine'])
+        self.assertEqual((mine['team'], mine['rank'], mine['total']), ('Code Titans', 1, 55.0))
+        others = [x for x in sstate['leaderboard'] if not x['is_mine']]
+        self.assertEqual(len(others), 2)
+        for o in others:
+            self.assertRegex(o['team'], r'^Team-[0-9A-F]{4}$')
+            self.assertNotIn(o['team'], ('Beta Bots', 'Gamma Grid'))
+            self.assertNotIn('notes', o)
+        self.assertEqual(sorted((x['rank'], x['total']) for x in others), [(1, 55.0), (3, 30.0)])
+
+        # Session tokens are SHA-256 hashed at rest in SQLite (raw cookie never stored)
+        raw_tok = rahul_cookie.split('=', 1)[1]
+        with closing(self.portal.connect()) as c:
+            stored_tokens = [r[0] for r in c.execute('select token from sessions').fetchall()]
+        self.assertNotIn(raw_tok, stored_tokens)
+        self.assertIn(self.portal.hash_token(raw_tok), stored_tokens)
+
+        # Unauthenticated /state does not leak session_mode or manual_round
+        _, anon_state, _ = self.post('/state', {})
+        self.assertNotIn('session_mode', anon_state)
+        self.assertNotIn('manual_round', anon_state)
 
         # Admin toggles leaderboard hidden -> student gets empty list, admin still sees full list
         self.assertEqual(self.post('/leaderboard/toggle', {'visible': False}, cookie=admin_cookie)[0], 200)

@@ -908,10 +908,10 @@ function renderStudentLeaderboard(){
   if(!S.leaderboard_visible)return '<p class="note-banner" style="margin:6px 0 0">Leaderboard is temporarily paused by organizers. Check back soon.</p>'
   const list=S.leaderboard||[]
   if(!list.length)return '<p style="margin:6px 0 0"><small>No teams scored yet.</small></p>'
-  const mine=list.find(x=>x.team===S.user.team)
+  const mine=list.find(x=>x.is_mine||x.team===S.user.team)
   const strip=mine?`<div class="my-rank-strip"><div class="my-rank-box"><small>Team Rank</small><strong>#${mine.rank}</strong></div><div class="my-rank-box"><small>Total Score</small><strong>${fmtScore(mine.total)}</strong></div><div class="my-rank-box"><small>Teams</small><strong>${list.length}</strong></div></div>`:''
-  const rows=list.map(x=>`<tr class="${x.team===S.user.team?'is-my-team':''}"><td>${rankCell(x.rank)}</td><td><strong>${esc(x.team)}</strong>${x.team===S.user.team?' <small style="color:var(--gold)">(You)</small>':''}</td><td class="num">${fmtScore(x.r1)}</td><td class="num">${fmtScore(x.r2)}</td><td class="num">${fmtScore(x.r3)}</td><td class="num">${fmtScore(x.r4)}</td><td class="num"><strong>${fmtScore(x.total)}</strong></td></tr>`).join('')
-  return strip+`<div class="lb-wrap"><table class="lb-table"><thead><tr><th>Rank</th><th>Team</th><th class="num">R1</th><th class="num">R2</th><th class="num">R3</th><th class="num">R4</th><th class="num">Total</th></tr></thead><tbody>${rows}</tbody></table></div>`
+  const rows=list.map(x=>{const isMine=Boolean(x.is_mine||x.team===S.user.team);return `<tr class="${isMine?'is-my-team':''}"><td>${rankCell(x.rank)}</td><td><strong>${esc(x.team)}</strong>${isMine?' <small style="color:var(--gold)">(You)</small>':''}</td><td class="num">${fmtScore(x.r1)}</td><td class="num">${fmtScore(x.r2)}</td><td class="num">${fmtScore(x.r3)}</td><td class="num">${fmtScore(x.r4)}</td><td class="num"><strong>${fmtScore(x.total)}</strong></td></tr>`}).join('')
+  return strip+`<div class="lb-wrap"><table class="lb-table"><thead><tr><th>Rank</th><th>Team</th><th class="num">R1</th><th class="num">R2</th><th class="num">R3</th><th class="num">R4</th><th class="num">Total</th></tr></thead><tbody>${rows}</tbody></table></div><small style="display:block;margin-top:6px">Other teams are masked as anonymous HMAC IDs to protect team privacy.</small>`
 }
 function renderMyHelp(){
   const items=S.my_help||[]

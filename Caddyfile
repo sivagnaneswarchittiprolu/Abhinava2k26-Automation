@@ -9,6 +9,11 @@
 		max_size 3MB
 	}
 
+	header {
+		-Server
+		-Via
+	}
+
 	reverse_proxy portal:8727 {
 		# Overwrite X-Forwarded-For with the verified remote client IP for login throttling
 		header_up X-Forwarded-For {remote_host}

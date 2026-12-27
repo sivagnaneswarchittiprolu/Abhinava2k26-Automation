@@ -49,6 +49,30 @@ def record_attempt(c,email,ip,now):
  c.executemany('insert into login_attempts(key,stamp) values(?,?)',[(f'ai|{email}|{ip}',now),(f'a|{email}',now),(f'i|{ip}',now)])
 def clear_attempts(c,email,ip):
  c.execute('delete from login_attempts where key=?',(f'ai|{email}|{ip}',))
+def hash_token(token):
+ return hashlib.sha256(token.encode()).hexdigest()
+def mask_email(email):
+ s=str(email or '').strip()
+ if '@' not in s:return '•••'
+ local,dom=s.split('@',1)
+ dparts=dom.split('.')
+ ml=(local[0]+'•••') if len(local)>1 else '•••'
+ md=(dparts[0][0]+'•••') if dparts[0] else '•••'
+ ext='.'+dparts[-1] if len(dparts)>1 else ''
+ return f'{ml}@{md}{ext}'
+def mask_name(name):
+ parts=str(name or '').strip().split()
+ out=[]
+ for p in parts:
+  out.append((p[0]+'•••') if len(p)>1 else p)
+ return ' '.join(out) or '•••'
+def mask_roll(roll):
+ s=str(roll or '').strip()
+ if not s:return '—'
+ return (s[:2]+'•••'+s[-2:]) if len(s)>4 else (s[0]+'•••')
+def team_alias(team,alias_key):
+ tag=hmac.new(alias_key.encode(),str(team).encode(),hashlib.sha256).hexdigest()[:4].upper()
+ return f'Team-{tag}'
 def password(s,salt=None):
  salt=salt or secrets.token_hex(16)
  with hashlimit:return salt+':'+hashlib.scrypt(s.encode(),salt=salt.encode(),n=16384,r=8,p=1).hex()
@@ -99,6 +123,9 @@ def init():
    c.execute("alter table config add column manual_round integer default 0")
   if 'leaderboard_visible' not in cfg_cols:
    c.execute("alter table config add column leaderboard_visible integer default 1")
+  if 'alias_key' not in cfg_cols:
+   c.execute("alter table config add column alias_key text")
+  c.execute("update config set alias_key=? where alias_key is null or alias_key=''",(secrets.token_hex(32),))
   cols=[col[1] for col in c.execute('pragma table_info(users)')]
   if 'roll' not in cols:
    c.execute('alter table users add column roll text')
@@ -200,7 +227,11 @@ def roster(c,raw):
  require(result,'Empty roster')
  return len(result)
 hashlimit=threading.BoundedSemaphore(4);lock=threading.Lock()
+_DUMMY_PW=password(secrets.token_urlsafe(16))
 class Handler(BaseHTTPRequestHandler):
+ server_version=''
+ sys_version=''
+ def version_string(self):return ''
  def log_message(self,*args):pass
  def client_ip(self):
   if os.getenv('TRUST_PROXY')=='cloudflare':
@@ -268,7 +299,9 @@ class Handler(BaseHTTPRequestHandler):
     check_throttle(c,email,ip,now)
     u=q("select * from users where role='student' and email=?",(email,)).fetchone() if ltype=='student' else q("select * from users where role in ('volunteer','admin') and email=?",(email,)).fetchone()
     c.commit()
-   pw_ok=bool(u and hmac.compare_digest(password(raw_pw,u['pw'].split(':')[0]),u['pw']))
+   # Always run scrypt even for unknown emails to prevent timing-based email enumeration
+   pw_target=u['pw'] if u else _DUMMY_PW
+   pw_ok=bool(hmac.compare_digest(password(raw_pw,pw_target.split(':')[0]),pw_target) and u)
    with lock:
     check_throttle(c,email,ip,now)
     if not pw_ok:
@@ -281,17 +314,20 @@ class Handler(BaseHTTPRequestHandler):
      c.commit()
      raise ValueError('This account has been disabled. Contact the admin.')
     clear_attempts(c,email,ip)
-    token=secrets.token_urlsafe(32);q('delete from sessions where expires<=?',(now,));q('insert into sessions values(?,?,?)',(token,u['id'],now+43200))
+    token=secrets.token_urlsafe(32);q('delete from sessions where expires<=?',(now,));q('insert into sessions values(?,?,?)',(hash_token(token),u['id'],now+43200))
     log_auth(c,email,u['role'],'login',ip,1)
     c.commit()
    return self.send(dict(user=dict(id=u['id'],role=u['role'],name=u['name'],email=u['email'])),cookie=token)
-  u=q('select id,name,email,role,team,roll from users join sessions on id=uid where token=? and expires>? and coalesce(active,1)=1',(token,now)).fetchone()
-  state=dict(demo=demo,now=now,slots=slots,r=r,session_mode=session_mode,manual_round=manual_round)
-  if op=='state' and not u:return self.send(state)
+  tok_hash=hash_token(token) if token else ''
+  u=q('select id,name,email,role,team,roll from users join sessions on id=uid where token=? and expires>? and coalesce(active,1)=1',(tok_hash,now)).fetchone() if tok_hash else None
+  if op=='state' and not u:
+   # Never leak internal override mode/admin state to unauthenticated callers
+   return self.send(dict(demo=demo,now=now,slots=slots,r=r))
   require(u,'Sign in again')
+  state=dict(demo=demo,now=now,slots=slots,r=r,session_mode=session_mode,manual_round=manual_round)
   uid=u['id'];student=u['role']=='student';admin=u['role']=='admin'
   if op=='logout':
-   q('delete from sessions where token=?',(token,))
+   q('delete from sessions where token=?',(tok_hash,))
    log_auth(c,u['email'],u['role'],'logout',ip,1)
    c.commit();return self.send({},cookie='expired')
   if op=='password':
@@ -305,19 +341,21 @@ class Handler(BaseHTTPRequestHandler):
     log_auth(c,u['email'],u['role'],'password_change',ip,0);c.commit()
     raise ValueError('Current password is incorrect')
    q('update users set pw=? where id=?',(password(new_pw),uid))
-   q('delete from sessions where uid=? and token!=?',(uid,token))
+   q('delete from sessions where uid=? and token!=?',(uid,tok_hash))
    log_auth(c,u['email'],u['role'],'password_change',ip,1)
    c.commit();return self.send(dict(message='Password updated'))
   if op=='state':
    state.update(user=dict(u),released=available(now,cfg),contacts=[dict(x) for x in q('select id,label,phone from contacts order by id')])
    lb_vis=bool(cfg['leaderboard_visible'] if 'leaderboard_visible' in cfg.keys() and cfg['leaderboard_visible'] is not None else 1)
    state['leaderboard_visible']=lb_vis
+   alias_key=cfg['alias_key'] if 'alias_key' in cfg.keys() and cfg['alias_key'] else ''
    if student:
     hist_rows=q('select r,stamp from attendance where uid=? order by r',(uid,)).fetchall()
     state['history']=[x['r'] for x in hist_rows]
     state['history_detail']=[dict(r=x['r'],stamp=x['stamp']) for x in hist_rows]
     state['team']=[dict(x) for x in q("select id,name,a.stamp from users left join attendance a on a.uid=id and a.r=? where team=? and role='student'",(r,u['team']))]
-    state['leaderboard']=build_leaderboard(c,include_admin_info=False) if lb_vis else []
+    # Mask other teams' exact names using irreversible HMAC alias (prevents exposing default team-name passwords)
+    state['leaderboard']=build_leaderboard(c,include_admin_info=False,viewer_team=u['team'],alias_key=alias_key) if lb_vis else []
     state['my_help']=[dict(x) for x in q("select id,topic,message,status,reply,stamp,replied_stamp from help_messages where uid=? order by id desc limit 50",(uid,))]
     state['my_feedback_count']=q("select count(*) from feedback where uid=?",(uid,)).fetchone()[0]
     if r:state['code']=q('select code from passes where uid=? and r=?',(uid,r)).fetchone()[0]
@@ -325,7 +363,22 @@ class Handler(BaseHTTPRequestHandler):
     req_r=j.get('view_r')
     view_r=req_r if type(req_r)==int and 1<=req_r<=7 else (r if r else 1)
     state['view_r']=view_r
-    state['rows']=[dict(x) for x in q("select u.id,u.name,u.team,u.email,coalesce(u.roll,u.email) as roll,a.stamp,s.name as marked_by,s.email as marked_by_email from users u left join attendance a on a.uid=u.id and a.r=? left join users s on s.id=a.staff where u.role='student' order by u.team,u.name",(view_r,))]
+    raw_rows=q("select u.id,u.name,u.team,u.email,coalesce(u.roll,'') as roll,a.stamp,s.name as marked_by,s.email as marked_by_email from users u left join attendance a on a.uid=u.id and a.r=? left join users s on s.id=a.staff where u.role='student' order by u.team,u.name",(view_r,)).fetchall()
+    if admin:
+     state['rows']=[dict(x,roll=x['roll'] or x['email']) for x in raw_rows]
+    else:
+     # Data minimization: mask student PII in bulk volunteer overview (unmasked only on physical QR/code /lookup scan)
+     state['rows']=[dict(
+      id=x['id'],
+      name=mask_name(x['name']),
+      team=team_alias(x['team'],alias_key) if alias_key else mask_name(x['team']),
+      email=mask_email(x['email']),
+      roll=mask_roll(x['roll']) if x['roll'] else '—',
+      stamp=x['stamp'],
+      marked_by=x['marked_by'],
+      marked_by_email=x['marked_by_email'],
+      masked=True,
+     ) for x in raw_rows]
     state['teams_count']=q("select count(distinct team) from users where role='student'").fetchone()[0]
     state['counts']=[q('select count(*) from attendance where r=?',(n,)).fetchone()[0] for n in range(1,8)]
     my_by_round=[q('select count(*) from attendance where staff=? and r=?',(uid,n)).fetchone()[0] for n in range(1,8)]
@@ -584,7 +637,7 @@ class Handler(BaseHTTPRequestHandler):
   c.commit();self.send({})
 FEEDBACK_CATS=('Overall','Problem Statements','Venue & Facilities','Mentors & Judging','Technical / Portal','Other')
 HELP_TOPICS=('Technical','Problem Statement','Venue / Logistics','Team / Account','Rules / Judging','Other')
-def build_leaderboard(c,include_admin_info=False):
+def build_leaderboard(c,include_admin_info=False,viewer_team=None,alias_key=''):
  teams=c.execute("select team,count(*) as members from users where role='student' group by team order by lower(team)").fetchall()
  score_rows=c.execute("select team,eval_r,score,note from scores").fetchall()
  by_team={}
@@ -596,7 +649,10 @@ def build_leaderboard(c,include_admin_info=False):
   sd=by_team.get(t['team'],{})
   rvals=[sd[k][0] if k in sd else None for k in range(1,5)]
   total=round(sum(v for v in rvals if v is not None),2)
-  entry=dict(team=t['team'],r1=rvals[0],r2=rvals[1],r3=rvals[2],r4=rvals[3],total=total)
+  is_mine=bool(viewer_team is not None and t['team']==viewer_team)
+  shown_team=t['team'] if (include_admin_info or is_mine or not alias_key) else team_alias(t['team'],alias_key)
+  entry=dict(team=shown_team,r1=rvals[0],r2=rvals[1],r3=rvals[2],r4=rvals[3],total=total)
+  if viewer_team is not None:entry['is_mine']=is_mine
   if include_admin_info:
    entry['members']=t['members']
    entry['notes']={f'r{k}':sd[k][1] for k in range(1,5) if k in sd and sd[k][1]}
