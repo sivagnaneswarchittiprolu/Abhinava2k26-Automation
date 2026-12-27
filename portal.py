@@ -91,7 +91,7 @@ def init():
   create table if not exists scores(team text,eval_r integer,score real,note text default '',admin text,stamp integer,primary key(team,eval_r));
   create table if not exists feedback(id integer primary key autoincrement,uid integer,name text,team text,rating integer,category text,message text,stamp integer);
   create table if not exists help_messages(id integer primary key autoincrement,uid integer,name text,team text,topic text,message text,status text default 'open',reply text default '',replied_by text,replied_stamp integer,stamp integer);
-  insert into config select 0,1 where not exists(select 1 from config);''')
+  insert into config(released,practice) select 0,1 where not exists(select 1 from config);''')
   cfg_cols=[col[1] for col in c.execute('pragma table_info(config)')]
   if 'manual_mode' not in cfg_cols:
    c.execute("alter table config add column manual_mode text default 'auto'")

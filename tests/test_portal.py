@@ -712,6 +712,9 @@ class PortalVolunteerTests(unittest.TestCase):
         self.assertEqual(hm_rows[0][5].data_type, 's')
         book.close()
 
+        # Re-running init() on an already-migrated DB must succeed cleanly
+        self.portal.init()
+
 
 if __name__ == '__main__':
     unittest.main()
