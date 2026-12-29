@@ -5,6 +5,9 @@
 ![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white)
 ![AWS](https://img.shields.io/badge/AWS-EC2%20%7C%20CloudFormation%20%7C%20S3-FF9900?logo=amazonwebservices&logoColor=white)
 ![HTTPS](https://img.shields.io/badge/TLS-Caddy%202%20(Let's%20Encrypt)-1F88C0)
+[![Live Portal](https://img.shields.io/badge/Live-iste.vishnu.edu.in%2FAttendance-4A0E1B)](https://iste.vishnu.edu.in/Attendance)
+
+**Live Portal:** [https://iste.vishnu.edu.in/Attendance](https://iste.vishnu.edu.in/Attendance)
 
 Attendance and event-operations portal for **ABHINAVA 2K26** (Quiz + Hackathon, **28–31 December 2026**), organized by the **ISTE Student Chapter, Vishnu Institute of Technology, Bhimavaram**.
 
