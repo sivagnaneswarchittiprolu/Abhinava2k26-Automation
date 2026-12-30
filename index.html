@@ -594,7 +594,13 @@ function date(t,opt){return new Date(t*1000).toLocaleString('en-IN',{timeZone:'A
 const clock=t=>date(t,{hour:'numeric',minute:'2-digit',hour12:true})
 const clockSec=t=>date(t,{hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:true})
 const dayLabel=t=>date(t,{day:'numeric',month:'short'})
+const dayYearLabel=t=>date(t,{day:'numeric',month:'short',year:'numeric'})
 const fullStamp=t=>date(t,{day:'numeric',month:'short',hour:'numeric',minute:'2-digit',second:'2-digit',hour12:true})
+const rPad=n=>String(n).padStart(2,'0')
+const rShort=n=>'R'+rPad(n)
+const rMeta=n=>(S?.slot_meta||[]).find(m=>m.r===n)||null
+const rLabel=n=>{const m=rMeta(n);return m&&m.label?'Round '+rPad(n)+' · '+m.label:'Round '+rPad(n)}
+const istDateInput=t=>{const d=new Date(t*1000).toLocaleString('en-CA',{timeZone:'Asia/Kolkata',year:'numeric',month:'2-digit',day:'2-digit'});return d}
 function initials(name){return String(name||'').trim().split(/\s+/).slice(0,2).map(x=>x[0]||'').join('').toUpperCase()||'ST'}
 
 function togglePw(id,btn){
@@ -612,12 +618,12 @@ function schedule(){
   const now=S.now||Math.floor(Date.now()/1000)
   let curDay='',html=''
   for(let i=0;i<S.slots.length;i++){
-    const [a,b]=S.slots[i],rn=i+1,d=dayLabel(a)
-    if(d!==curDay){curDay=d;html+='<div class="sched-day">'+esc(d)+' 2026 · IST</div>'}
+    const [a,b]=S.slots[i],rn=i+1,d=dayLabel(a),dy=dayYearLabel(a)
+    if(d!==curDay){curDay=d;html+='<div class="sched-day">'+esc(dy)+' · IST</div>'}
     const live=S.r===rn,done=S.history?.includes(rn)||(!S.demo&&now>=b)
     const cls=live?'is-live':done?'is-done':''
     const badge=live?'<span class="status-pill live">Live</span>':S.history?.includes(rn)?'<span class="status-pill live">✓ Present</span>':(!S.demo&&now>=b?'<span class="status-pill muted">Ended</span>':'')
-    html+=`<div class="sched-item ${cls}"><div class="sched-left"><span class="sched-num">0${rn}</span><span>Round 0${rn}</span> ${badge}</div><span class="sched-time">${clock(a)} – ${clock(b)}</span></div>`
+    html+=`<div class="sched-item ${cls}"><div class="sched-left"><span class="sched-num">${rPad(rn)}</span><span>${esc(rLabel(rn))}</span> ${badge}</div><span class="sched-time">${clock(a)} – ${clock(b)}</span></div>`
   }
   html+=`<div class="sched-day">31 Dec 2026 · Closing</div><div class="sched-item"><div class="sched-left"><span class="sched-num">★</span><span>Closing ceremony <small>· No attendance</small></span></div><span class="sched-time">11:00 AM – 12:00 PM</span></div>`
   return card('<div class="card-head"><div><h2>Attendance windows</h2><small>All times in India Standard Time (IST)</small></div></div>'+html)
@@ -649,7 +655,7 @@ function landing(){
       <h2>Dare to Enter. Think to Conquer.</h2>
       <div class="meta-strip">
         <span class="meta-chip">28–31 Dec 2026</span>
-        <span class="meta-chip">7 Attendance Rounds</span>
+        <span class="meta-chip">${S.slots.length} Attendance Rounds</span>
         <span class="meta-chip">Quiz + Hackathon</span>
       </div>
       <div class="actions">
@@ -686,7 +692,7 @@ function login(){
     <div class="login-copy">
       <div class="tag">ISTE · 28–31 Dec 2026</div>
       <h1>Hackathon<br><em>attendance.</em></h1>
-      <p>Seven scheduled rounds. One personal pass per window. Track your team check-ins and stay on schedule in real time.</p>
+      <p>${S.slots.length} attendance rounds. One personal pass per window. Track your team check-ins and stay on schedule in real time.</p>
       <button type="button" class="alt sm" style="margin-top:10px" onclick="landing()">← Back to event</button>
     </div>
     ${card(`
@@ -727,7 +733,7 @@ function tick(){
   const el=$('#timer'),now=Math.floor((Date.now()+offset)/1000)
   if(el){
     if(S.demo)el.textContent='Practice mode · simulated clock'
-    else if(S.session_mode==='open')el.textContent='Round 0'+S.r+' manually opened by admin'
+    else if(S.session_mode==='open')el.textContent=rLabel(S.r)+' manually opened by admin'
     else if(S.session_mode==='closed')el.textContent='Attendance manually paused by admin'
     else{
       const next=S.r?S.slots[S.r-1][1]:S.slots.find(x=>x[0]>now)?.[0]
@@ -774,7 +780,8 @@ function student(){
   const status=round?(checkedIn?'Checked in':'Ready'):'Inactive'
   const statusCls=round?(checkedIn?'checked':'ready'):''
   const histMap=new Map((S.history_detail||[]).map(h=>[h.r,h.stamp]))
-  const pct=Math.round((S.history.length/7)*100)
+  const totalRounds=S.slots.length||7
+  const pct=Math.round((S.history.length/totalRounds)*100)
   const teamPct=S.team.length?Math.round((count/S.team.length)*100):0
 
   const members=S.team.map(x=>`
@@ -790,12 +797,12 @@ function student(){
     const pill=st?'<span class="status-pill live">Present</span>':live?'<span class="status-pill pending">Live</span>':ended?'<span class="status-pill muted">Missed</span>':'<span class="status-pill muted">Upcoming</span>'
     const right=st?`<div>${pill}</div><div style="margin-top:4px">${esc(clockSec(st))}</div>`:pill
     return `<div class="hist-row ${cls}">
-      <div class="hist-title"><span class="sched-num">0${rn}</span><div><strong>Round 0${rn}</strong><div class="hist-meta">${esc(dayLabel(a))} · ${esc(clock(a))} – ${esc(clock(b))} IST</div></div></div>
+      <div class="hist-title"><span class="sched-num">${rPad(rn)}</span><div><strong>${esc(rLabel(rn))}</strong><div class="hist-meta">${esc(dayLabel(a))} · ${esc(clock(a))} – ${esc(clock(b))} IST</div></div></div>
       <div class="hist-right">${right}</div>
     </div>`
   }).join('')
 
-  const windowLabel=S.session_mode==='open'?'Round 0'+round+' · Manually opened by admin':S.session_mode==='closed'?'Attendance temporarily paused by admin':slot?dayLabel(slot[0])+' · '+clock(slot[0])+' – '+clock(slot[1])+' IST':nextSlot?'Next: '+dayLabel(nextSlot[0])+' · '+clock(nextSlot[0])+' – '+clock(nextSlot[1])+' IST':'All 7 rounds completed'
+  const windowLabel=S.session_mode==='open'?rLabel(round)+' · Manually opened by admin':S.session_mode==='closed'?'Attendance temporarily paused by admin':slot?dayLabel(slot[0])+' · '+clock(slot[0])+' – '+clock(slot[1])+' IST':nextSlot?'Next: '+dayLabel(nextSlot[0])+' · '+clock(nextSlot[0])+' – '+clock(nextSlot[1])+' IST':'All '+totalRounds+' rounds completed'
 
   main.innerHTML=`<div class="student-dashboard">
     <section class="student-profile">
@@ -816,7 +823,7 @@ function student(){
         <span class="tag">Attendance pass</span>
         <span class="pass-status ${statusCls}">${status}</span>
       </div>
-      <h2>${round?'Round 0'+round+' of 07':'No active window right now'}</h2>
+      <h2>${round?'Round '+rPad(round)+' of '+rPad(totalRounds):'No active window right now'}</h2>
       <div class="pass-content">
         <div class="pass-qr">
           ${round?'<img id="qr" alt="Your attendance QR code">':'<div class="pass-inactive">Pass inactive<small>Your personal QR appears automatically when a round opens.</small></div>'}
@@ -839,7 +846,7 @@ function student(){
     `,'student-team')}
 
     ${card(`
-      <div class="card-head"><h2>Attendance history</h2><span class="status-pill">${S.history.length} / 7 (${pct}%)</span></div>
+      <div class="card-head"><h2>Attendance history</h2><span class="status-pill">${S.history.length} / ${totalRounds} (${pct}%)</span></div>
       <div class="bar"><i style="width:${pct}%"></i></div>
       <div class="hist-list">${histRows}</div>
     `,'student-attendance')}
@@ -996,8 +1003,8 @@ function list(){
 
   const vrNote=$('#view-note')
   if(vrNote){
-    if(S.view_r&&S.r&&S.view_r!==S.r){vrNote.hidden=false;vrNote.textContent='Inspecting Round 0'+S.view_r+'. Live scanning is open for Round 0'+S.r+'.'}
-    else if(S.view_r&&!S.r){vrNote.hidden=false;vrNote.textContent='Attendance window is closed. Inspecting Round 0'+S.view_r+' records.'}
+    if(S.view_r&&S.r&&S.view_r!==S.r){vrNote.hidden=false;vrNote.textContent='Inspecting '+rLabel(S.view_r)+'. Live scanning is open for '+rLabel(S.r)+'.'}
+    else if(S.view_r&&!S.r){vrNote.hidden=false;vrNote.textContent='Attendance window is closed. Inspecting '+rLabel(S.view_r)+' records.'}
     else{vrNote.hidden=true;vrNote.textContent=''}
   }
 
@@ -1007,12 +1014,12 @@ function list(){
       statsEl.innerHTML=`
         <div class="kpi"><div class="kpi-label">Students</div><div class="kpi-val">${totalStudents}</div><div class="kpi-sub">Registered cohort</div></div>
         <div class="kpi"><div class="kpi-label">Teams</div><div class="kpi-val">${teamsCount}</div><div class="kpi-sub">Unique teams</div></div>
-        <div class="kpi"><div class="kpi-label">Present · R0${S.view_r||1}</div><div class="kpi-val" style="color:var(--ok-fg)">${presentCount}</div><div class="bar" style="margin-top:4px"><i style="width:${pct}%"></i></div><div class="kpi-sub" style="margin-top:4px">${pct}% checked in</div></div>
-        <div class="kpi"><div class="kpi-label">Pending · R0${S.view_r||1}</div><div class="kpi-val" style="color:var(--warn-fg)">${pendingCount}</div><div class="kpi-sub">${S.my_scans?S.my_scans.total:0} marked by you</div></div>`
+        <div class="kpi"><div class="kpi-label">Present · ${rShort(S.view_r||1)}</div><div class="kpi-val" style="color:var(--ok-fg)">${presentCount}</div><div class="bar" style="margin-top:4px"><i style="width:${pct}%"></i></div><div class="kpi-sub" style="margin-top:4px">${pct}% checked in</div></div>
+        <div class="kpi"><div class="kpi-label">Pending · ${rShort(S.view_r||1)}</div><div class="kpi-val" style="color:var(--warn-fg)">${pendingCount}</div><div class="kpi-sub">${S.my_scans?S.my_scans.total:0} marked by you</div></div>`
     }else{
       statsEl.innerHTML=`
-        <div class="kpi"><div class="kpi-label">Present · R0${S.view_r||1}</div><div class="kpi-val" style="color:var(--ok-fg)">${presentCount} / ${totalStudents}</div><div class="bar" style="margin-top:6px"><i style="width:${pct}%"></i></div></div>
-        <div class="kpi"><div class="kpi-label">Pending · R0${S.view_r||1}</div><div class="kpi-val" style="color:var(--warn-fg)">${pendingCount}</div><div class="kpi-sub">${pct}% done</div></div>
+        <div class="kpi"><div class="kpi-label">Present · ${rShort(S.view_r||1)}</div><div class="kpi-val" style="color:var(--ok-fg)">${presentCount} / ${totalStudents}</div><div class="bar" style="margin-top:6px"><i style="width:${pct}%"></i></div></div>
+        <div class="kpi"><div class="kpi-label">Pending · ${rShort(S.view_r||1)}</div><div class="kpi-val" style="color:var(--warn-fg)">${pendingCount}</div><div class="kpi-sub">${pct}% done</div></div>
         <div class="kpi"><div class="kpi-label">Teams</div><div class="kpi-val">${teamsCount}</div><div class="kpi-sub">Registered teams</div></div>
         <div class="kpi"><div class="kpi-label">My scans</div><div class="kpi-val">${S.my_scans?S.my_scans.round:0}</div><div class="kpi-sub">${S.my_scans?S.my_scans.total:0} total</div></div>`
     }
@@ -1108,7 +1115,7 @@ function staffDirectory(){
 function correctionsCard(){
   if(S.user.role!=='admin')return ''
   const items=S.corrections||[]
-  const body=items.length?`<div class="corr-wrap"><table class="corr-table"><thead><tr><th>Student</th><th>Round</th><th>Status</th><th>Admin / Time (IST)</th><th>Reason</th></tr></thead><tbody>${items.map(c=>`<tr><td><strong>${esc(c.student_name||'—')}</strong><br><small>${esc(c.student_roll||'')} · ${esc(c.team||'')}</small></td><td style="font-family:var(--font-mono)">R0${c.r}</td><td><span class="status-pill ${c.present?'live':'off'}">${c.present?'Present':'Absent'}</span></td><td>${esc(c.admin_email||'—')}<br><small>${esc(fullStamp(c.stamp))}</small></td><td>${esc(c.reason||'')}</td></tr>`).join('')}</tbody></table></div>`:'<p style="margin:6px 0 0"><small>No attendance corrections recorded yet.</small></p>'
+  const body=items.length?`<div class="corr-wrap"><table class="corr-table"><thead><tr><th>Student</th><th>Round</th><th>Status</th><th>Admin / Time (IST)</th><th>Reason</th></tr></thead><tbody>${items.map(c=>`<tr><td><strong>${esc(c.student_name||'—')}</strong><br><small>${esc(c.student_roll||'')} · ${esc(c.team||'')}</small></td><td style="font-family:var(--font-mono)">${rShort(c.r)}</td><td><span class="status-pill ${c.present?'live':'off'}">${c.present?'Present':'Absent'}</span></td><td>${esc(c.admin_email||'—')}<br><small>${esc(fullStamp(c.stamp))}</small></td><td>${esc(c.reason||'')}</td></tr>`).join('')}</tbody></table></div>`:'<p style="margin:6px 0 0"><small>No attendance corrections recorded yet.</small></p>'
   return card(`<div class="card-head"><div><h2>Correction history</h2><small>Latest ${items.length} audit entries · Full log also in Excel export</small></div></div>${body}`,'corrections-panel')
 }
 
@@ -1336,7 +1343,7 @@ function adminExtras(){
     <label for="which">Round</label>
     <select id="which">
       <option value="">${anyEnabled?'Choose round':'No round open yet'}</option>
-      ${enabledRounds.map(x=>`<option value="${x.rn}"${x.ok?'':' disabled'}>Round 0${x.rn} · ${dayLabel(x.a)} · ${clock(x.a)}${S.r===x.rn?' (Open)':x.ok?'':' (Upcoming)'}</option>`).join('')}
+      ${enabledRounds.map(x=>`<option value="${x.rn}"${x.ok?'':' disabled'}>${esc(rLabel(x.rn))} · ${dayLabel(x.a)} · ${clock(x.a)}${S.r===x.rn?' (Open)':x.ok?'':' (Upcoming)'}</option>`).join('')}
     </select>
     ${anyEnabled?'':'<p class="note-banner" style="margin:8px 0 4px">No round has started yet. Open a round in <strong>Attendance session control</strong> above if you need to adjust or test attendance early.</p>'}
     <label for="statusChange">New status</label>
@@ -1350,28 +1357,73 @@ function adminExtras(){
 
 function sessionControlCard(){
   const m=S.session_mode||'auto'
-  const pill=m==='open'?`<span class="status-pill live">Manual open · R0${S.r}</span>`:m==='closed'?'<span class="status-pill off">Manually paused</span>':S.r?`<span class="status-pill live">Auto · R0${S.r} live</span>`:'<span class="status-pill muted">Auto · Closed</span>'
-  const defR=S.r||S.manual_round||1
+  const pill=m==='open'?`<span class="status-pill live">Manual open · ${rShort(S.r)}</span>`:m==='closed'?'<span class="status-pill off">Manually paused</span>':S.r?`<span class="status-pill live">Auto · ${rShort(S.r)} live</span>`:'<span class="status-pill muted">Auto · Closed</span>'
+  const defR=S.r||S.manual_round||S.slots.length||1
+  const defDate=istDateInput(S.now||Math.floor(Date.now()/1000))
+  const lastMeta=(S.slot_meta||[]).length?S.slot_meta[S.slot_meta.length-1]:null
+  const lastCnt=lastMeta&&S.counts?S.counts[lastMeta.r-1]||0:0
+  const canDel=Boolean(lastMeta&&lastMeta.custom&&lastCnt===0)
   return card(`
-    <div class="card-head"><div><h2>Session control</h2><small>Open, pause, or follow IST schedule</small></div>${pill}</div>
+    <div class="card-head"><div><h2>Session control</h2><small>Open, pause, follow IST schedule, or add sessions</small></div>${pill}</div>
     <label for="sess-round">Select round to open now</label>
-    <select id="sess-round">${S.slots.map(([a,b],i)=>`<option value="${i+1}"${defR===i+1?' selected':''}>Round 0${i+1} · ${dayLabel(a)} · ${clock(a)} – ${clock(b)}</option>`).join('')}</select>
+    <select id="sess-round">${S.slots.map(([a,b],i)=>`<option value="${i+1}"${defR===i+1?' selected':''}>${esc(rLabel(i+1))} · ${dayLabel(a)} · ${clock(a)} – ${clock(b)}</option>`).join('')}</select>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px">
       <button type="button" onclick="setSession('open')">Open round now</button>
       <button type="button" class="alt" onclick="setSession('closed')">Pause / Close</button>
     </div>
     <button type="button" class="alt" style="margin-top:2px" onclick="setSession('auto')">Use automatic IST schedule</button>
+    ${canDel?`<button type="button" class="alt sm" style="margin-top:6px;color:var(--err-fg);border-color:var(--err-border)" onclick="deleteSession(${lastMeta.r})">Remove empty ${esc(rLabel(lastMeta.r))}</button>`:''}
+    <details id="det-new-session" style="margin-top:12px">
+      <summary>+ Add new attendance session</summary>
+      <form id="new-session-form" style="margin-top:6px">
+        <label for="ns-label">Session label (optional)</label>
+        <input id="ns-label" maxlength="60" placeholder="e.g. Final Demo Check-in">
+        <label for="ns-date">Date (IST)</label>
+        <input id="ns-date" type="date" value="${esc(defDate)}" required>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+          <div><label for="ns-start">Start (IST)</label><input id="ns-start" type="time" value="09:00" required></div>
+          <div><label for="ns-end">End (IST)</label><input id="ns-end" type="time" value="10:30" required></div>
+        </div>
+        <label style="display:flex;align-items:center;gap:8px;margin:10px 0 6px;font-weight:500;cursor:pointer">
+          <input id="ns-open" type="checkbox" style="width:auto;margin:0"> Open this session immediately
+        </label>
+        <button type="submit">Create Round ${rPad(S.slots.length+1)}</button>
+        <small>Automatically generates unique QR &amp; 6-char codes for every student.</small>
+      </form>
+    </details>
   `,'session-panel')
 }
 
 async function setSession(mode){
   const rn=Number($('#sess-round')?.value||1)
-  if(mode==='open'&&!confirm('Manually open Round 0'+rn+' for QR scanning and check-in right now?'))return
+  if(mode==='open'&&!confirm('Manually open '+rLabel(rn)+' for QR scanning and check-in right now?'))return
   if(mode==='closed'&&!confirm('Pause/close attendance immediately?'))return
   await api('session',mode==='open'?{mode,round:rn}:{mode})
   viewR=mode==='open'?rn:null
   await refresh(true)
-  notice(mode==='open'?'Round 0'+rn+' is now OPEN':mode==='closed'?'Attendance paused':'Switched to automatic IST schedule')
+  notice(mode==='open'?rLabel(rn)+' is now OPEN':mode==='closed'?'Attendance paused':'Switched to automatic IST schedule')
+}
+
+async function createSession(e){
+  e.preventDefault()
+  const label=$('#ns-label').value.trim()
+  const date=$('#ns-date').value
+  const start=$('#ns-start').value
+  const end=$('#ns-end').value
+  const open_now=Boolean($('#ns-open').checked)
+  if(!date||!start||!end)return notice('Choose date, start time, and end time')
+  const res=await api('session/create',{label,date,start,end,open_now})
+  viewR=res.r
+  await refresh(true)
+  notice('Created '+rLabel(res.r)+' ('+res.codes_created+' student passes ready)'+(open_now?' · OPEN NOW':''))
+}
+
+async function deleteSession(rn){
+  if(!confirm('Remove empty '+rLabel(rn)+'? All unused pass codes for this round will be deleted.'))return
+  await api('session/delete',{round:rn})
+  viewR=null
+  await refresh(true)
+  notice('Removed '+rLabel(rn))
 }
 
 function manageAccountsCard(){
@@ -1425,7 +1477,7 @@ async function saveContact(){
 async function correct(){
   const student=+$('#who').value,round=+$('#which').value,reason=$('#reason').value.trim(),status=$('#statusChange').value
   if(!student||!round||reason.length<3)return notice('Choose a student and round, and enter a reason (3+ chars)')
-  if(!confirm($('#who').selectedOptions[0].text+' · Round 0'+round+' · '+status+'?'))return
+  if(!confirm($('#who').selectedOptions[0].text+' · '+rLabel(round)+' · '+status+'?'))return
   await api('correct',{student,round,reason,present:status==='Present'})
   await refresh(true);notice('Correction recorded')
 }
@@ -1433,11 +1485,11 @@ async function correct(){
 function staff(){
   const admin=S.user.role==='admin'
   const openIds=[...document.querySelectorAll('details[id][open]')].map(d=>d.id)
-  const roundOpts=S.slots.map(([a],i)=>`<option value="${i+1}"${S.view_r===i+1?' selected':''}>Round 0${i+1} · ${dayLabel(a)}${S.r===i+1?' (Live)':''}</option>`).join('')
+  const roundOpts=S.slots.map(([a],i)=>`<option value="${i+1}"${S.view_r===i+1?' selected':''}>${esc(rLabel(i+1))} · ${dayLabel(a)}${S.r===i+1?' (Live)':''}</option>`).join('')
 
   const leftHtml=`
     ${card(`
-      <div class="card-head"><h2>Verify a student</h2>${S.r?`<span class="status-pill live">R0${S.r} Live</span>`:'<span class="status-pill muted">Closed</span>'}</div>
+      <div class="card-head"><h2>Verify a student</h2>${S.r?`<span class="status-pill live">${rShort(S.r)} Live</span>`:'<span class="status-pill muted">Closed</span>'}</div>
       ${S.r?`
         <div id="scanner-box" class="scanner-box" hidden>
           <video playsinline muted></video>
@@ -1458,7 +1510,7 @@ function staff(){
     ${admin?sessionControlCard():''}
     ${admin?card(`
       <h2>Admin controls</h2>
-      ${S.demo?`<label for="sim-r">Simulate attendance window</label><select id="sim-r" onchange="practice(this.value)">${Array.from({length:8},(_,i)=>`<option value="${i}"${S.r===i?' selected':''}>${i?'Round 0'+i:'Closed'}</option>`).join('')}</select>`:''}
+      ${S.demo?`<label for="sim-r">Simulate attendance window</label><select id="sim-r" onchange="practice(this.value)">${Array.from({length:S.slots.length+1},(_,i)=>`<option value="${i}"${S.r===i?' selected':''}>${i?esc(rLabel(i)):'Closed'}</option>`).join('')}</select>`:''}
       <button type="button" onclick="fileGo('export','Attendance.xlsx')" style="margin-top:12px">Export attendance (.xlsx)</button>
       ${S.demo?action(S.released?'Reset demo certificates':'Simulate event completion','release()',true):'<p style="font-size:13px;margin:4px 0 10px"><small>Certificates unlock automatically at noon IST on 31 Dec 2026.</small></p>'}
       ${adminExtras()}
@@ -1500,7 +1552,7 @@ function staff(){
   main.innerHTML=`
     <div class="staff-hero">
       <div>
-        <div class="tag">${esc(S.user.role)} ${S.r?'<span class="status-pill live" style="margin-left:6px">Round 0'+S.r+' open</span>':'<span class="status-pill muted" style="margin-left:6px">Attendance closed</span>'}</div>
+        <div class="tag">${esc(S.user.role)} ${S.r?'<span class="status-pill live" style="margin-left:6px">'+esc(rLabel(S.r))+' open</span>':'<span class="status-pill muted" style="margin-left:6px">Attendance closed</span>'}</div>
         <h1>${esc(S.user.name)}</h1>
         <p id="timer"></p>
       </div>
@@ -1517,6 +1569,7 @@ function staff(){
   for(const id of openIds){const el=document.getElementById(id);if(el)el.open=true}
   if(admin){
     loadContact()
+    const nsf=$('#new-session-form');if(nsf)nsf.onsubmit=createSession
     const sf=$('#add-student-form');if(sf)sf.onsubmit=addStudent
     const af=$('#add-staff-form');if(af)af.onsubmit=volunteer
     const scf=$('#score-form');if(scf)scf.onsubmit=saveScore
@@ -1534,7 +1587,7 @@ function renderVolunteerHistory(){
   const el=$('#vol-history'),tabs=$('#vol-round-tabs')
   if(!el||!tabs)return
   const round=Number(S.view_r||1)
-  const counts=S.my_scans_by_round||Array(7).fill(0)
+  const counts=S.my_scans_by_round||Array(S.slots.length||7).fill(0)
   tabs.innerHTML=counts.map((cnt,i)=>{
     const rn=i+1
     return `<button type="button" class="alt${rn===round?' active':''}" onclick="setViewRound(${rn})">R${rn} · ${cnt}</button>`
@@ -1542,7 +1595,7 @@ function renderVolunteerHistory(){
   const items=(S.rows||[]).filter(x=>x.stamp&&x.marked_by_email===S.user.email)
   el.innerHTML=items.length
     ?items.map(x=>row(`<strong>${esc(x.name)}</strong><br><small>${esc(x.roll)} · ${esc(x.team)}</small>`,`<span class="status-pill live">${esc(clock(x.stamp))}</span>`)).join('')
-    :`<p style="margin:6px 0 0"><small>No check-ins recorded by you in Round 0${round} yet.</small></p>`
+    :`<p style="margin:6px 0 0"><small>No check-ins recorded by you in ${esc(rLabel(round))} yet.</small></p>`
 }
 
 async function changePassword(e){
@@ -1664,7 +1717,7 @@ async function lookup(code){
   const markedInfo=x.done&&x.marked_at?`<p style="margin:6px 0 0"><small>Checked in at ${esc(clockSec(x.marked_at))}${x.marked_by?' by '+esc(x.marked_by):''}</small></p>`:''
   modal.innerHTML=`
     <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px">
-      <span class="tag">Round 0${r}</span>
+      <span class="tag">${esc(rLabel(r))}</span>
       <span class="status-pill ${x.done?'pending':'live'}">${x.done?'Already present':'Ready to record'}</span>
     </div>
     <h2>${esc(x.name)}</h2>
@@ -1707,7 +1760,7 @@ async function refresh(force=false,silent=false){
       if(w){w.textContent='Round changed or closed. Close this dialog and scan again.';w.hidden=false}
       if(m)m.disabled=true
     }
-    if(!force&&old&&old.user?.id===S.user?.id&&old.r===S.r&&old.released===S.released&&old.session_mode===S.session_mode&&old.leaderboard_visible===S.leaderboard_visible&&JSON.stringify(old.contacts)===JSON.stringify(S.contacts)){
+    if(!force&&old&&old.user?.id===S.user?.id&&old.r===S.r&&old.released===S.released&&old.session_mode===S.session_mode&&old.leaderboard_visible===S.leaderboard_visible&&old.slots?.length===S.slots?.length&&JSON.stringify(old.slot_meta)===JSON.stringify(S.slot_meta)&&JSON.stringify(old.contacts)===JSON.stringify(S.contacts)){
       if(!S.user)return
       if(S.rows){
         const sd=$('#staff-dir');if(sd&&S.staff_list)sd.innerHTML=staffDirectory()
@@ -1737,7 +1790,7 @@ async function refresh(force=false,silent=false){
     if(S.user.role==='student'){
       $('#right').innerHTML=`<button type="button" id="toggle" aria-label="Open menu" aria-expanded="false" aria-controls="drawer" onclick="this.setAttribute('aria-expanded','true');drawerEl.showModal()">☰</button>`
     }else{
-      $('#right').innerHTML=`<span class="status-pill ${S.r?'live':'muted'}">${S.demo?'Demo':S.r?'R0'+S.r+' Live':'Closed'}</span>${action('Sign out','logout()',true,'sm')}`
+      $('#right').innerHTML=`<span class="status-pill ${S.r?'live':'muted'}">${S.demo?'Demo':S.r?rShort(S.r)+' Live':'Closed'}</span>${action('Sign out','logout()',true,'sm')}`
     }
     drawerEl.close()
     if(S.rows)staff();else student()

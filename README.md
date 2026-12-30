@@ -71,7 +71,7 @@ flowchart LR
 - Live **Round Check-ins** overview with search, team/status filters, and Students / Teams views (auto-sync every 12 seconds), with **server-side PII masking** (masked name, email, roll number, and `Team-XXXX` alias).
 
 ### Admin *(includes all Volunteer capabilities)*
-- **Session control:** Switch between automatic IST schedule, manual **Open round (`R01`–`R07`)**, and **Pause / Close**.
+- **Session control:** Switch between automatic IST schedule, manual **Open round**, **Pause / Close**, or **create additional attendance sessions** (custom label, IST date/start/end, optional immediate open, automatic QR/6-char pass generation for every student, and safe removal of empty latest custom rounds).
 - **KPI Overview:** Live tiles for Total Students, Total Teams, Present (% progress bar), and Pending counts, plus round-wise chips (`R1`–`R7`).
 - **Manage accounts (tabbed):**
   - **Students:** Manual student addition (optional custom password; defaults to exact team name), bulk `.csv`/`.xlsx` import (up to 1,000 rows, atomic rollback, optional `Password` column), and per-student password reset (`custom`, `auto-generated`, or reset to `team name`).
@@ -134,7 +134,7 @@ For EC2 deployment without a custom domain yet, point `DOMAIN` to `<ip-with-dash
 
 ## Testing
 
-The test suite covers **21 cases**: auth/roles, login throttling, origin & security headers, HTTPS cookie mode, Cloudflare IP validation, roster import rollback, concurrent duplicate check-ins, manual session control, manual student creation & password resets, custom staff/admin creation, 4-round evaluation scores & masked leaderboard, feedback & help box workflows, PII masking & token hashing, corrections audit, formula-safe Excel export, certificate release, and all IST schedule boundaries.
+The test suite covers **22 cases**: auth/roles, login throttling, origin & security headers, HTTPS cookie mode, Cloudflare IP validation, roster import rollback, concurrent duplicate check-ins, manual session control, custom attendance session creation/removal, manual student creation & password resets, custom staff/admin creation, 4-round evaluation scores & masked leaderboard, feedback & help box workflows, PII masking & token hashing, corrections audit, formula-safe Excel export, certificate release, and all IST schedule boundaries.
 
 ```bash
 docker build -t abhinava-portal:local .
@@ -148,7 +148,7 @@ docker run --rm -v "$(pwd)/tests:/app/tests:ro" abhinava-portal:local \
 
 | Workflow | Trigger | Purpose |
 |---|---|---|
-| [.github/workflows/ci.yml](.github/workflows/ci.yml) | Push / PR to `main` | Checks Python syntax, inline JS syntax, Compose configs, builds Docker image, and runs all 21 unit tests inside the container. |
+| [.github/workflows/ci.yml](.github/workflows/ci.yml) | Push / PR to `main` | Checks Python syntax, inline JS syntax, Compose configs, builds Docker image, and runs all 22 unit tests inside the container. |
 | [.github/workflows/deploy.yml](.github/workflows/deploy.yml) | Manual (`workflow_dispatch`, requires typing `DEPLOY`) | Takes an online SQLite backup on EC2, uploads the app tarball via temporary SSH + EC2 Instance Connect (revoked on exit), and rebuilds/restarts `portal` without disturbing Caddy or `/opt/abhinava/data`. |
 
 To enable the manual deploy workflow, configure GitHub OIDC and add:
@@ -169,7 +169,7 @@ To enable the manual deploy workflow, configure GitHub OIDC and add:
 │   ├── backup-sqlite.sh       # Online SQLite WAL backup + optional S3 upload
 │   └── DEPLOY.md              # Step-by-step AWS deployment guide
 ├── tests/
-│   ├── test_portal.py         # 21 unit & integration tests
+│   ├── test_portal.py         # 22 unit & integration tests
 │   └── load_check.py          # Loopback burst check script
 ├── Caddyfile                  # Reverse proxy & automatic Let's Encrypt TLS
 ├── Dockerfile                 # Python 3.13-slim production image (non-root)

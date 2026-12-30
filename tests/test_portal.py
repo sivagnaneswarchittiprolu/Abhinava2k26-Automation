@@ -46,7 +46,8 @@ class PortalVolunteerTests(unittest.TestCase):
             c.execute("delete from users where role='volunteer' and email!='scan@iste.local'")
             c.execute("delete from users where role='admin' and email!='admin@iste.local'")
             c.execute("delete from users where role='student' and email not in ('rahul@example.com','priya@example.com','arjun@example.com','sneha@example.com')")
-            c.execute("delete from passes where uid not in (select id from users)")
+            c.execute("delete from passes where uid not in (select id from users) or r>7")
+            c.execute("delete from attendance_rounds where r>7")
             c.execute("delete from corrections")
             c.execute("delete from scores")
             c.execute("delete from feedback")
@@ -732,6 +733,112 @@ class PortalVolunteerTests(unittest.TestCase):
 
         # Re-running init() on an already-migrated DB must succeed cleanly
         self.portal.init()
+
+    def test_create_custom_attendance_session_and_delete_empty(self):
+        _, _, admin_cookie, _ = self.login('admin@iste.local', 'preview26', 'staff')
+        _, _, vol_cookie, _ = self.login('scan@iste.local', 'preview26', 'staff')
+        _, _, rahul_cookie, _ = self.login('rahul@example.com', 'Code Titans', 'student')
+
+        # Initial 7 rounds exposed cleanly without created_by leak
+        _, anon, _ = self.post('/state', {})
+        self.assertEqual(len(anon['slots']), 7)
+        self.assertEqual(len(anon['slot_meta']), 7)
+        self.assertNotIn('created_by', anon['slot_meta'][0])
+
+        # Non-admins cannot create or delete sessions
+        self.assertEqual(self.post('/session/create', {'label': 'Nope', 'date': '2026-12-31', 'start': '10:00', 'end': '11:00'}, cookie=rahul_cookie)[0], 400)
+        self.assertEqual(self.post('/session/create', {'label': 'Nope', 'date': '2026-12-31', 'start': '10:00', 'end': '11:00'}, cookie=vol_cookie)[0], 400)
+
+        # Invalid windows rejected
+        self.assertEqual(self.post('/session/create', {'label': 'Bad', 'date': '2026-12-31', 'start': '11:00', 'end': '10:00'}, cookie=admin_cookie)[0], 400)
+        self.assertEqual(self.post('/session/create', {'label': 'Short', 'date': '2026-12-31', 'start': '10:00', 'end': '10:02'}, cookie=admin_cookie)[0], 400)
+        self.assertEqual(self.post('/session/create', {'label': 'BadDate', 'date': '31-12-2026', 'start': '10:00', 'end': '11:00'}, cookie=admin_cookie)[0], 400)
+
+        # Admin creates Round 8 (custom label) and opens immediately
+        st, created, _ = self.post('/session/create', {
+            'label': 'Final Demo Check-in',
+            'date': '2026-12-31',
+            'start': '09:00',
+            'end': '10:30',
+            'open_now': True,
+        }, cookie=admin_cookie)
+        self.assertEqual(st, 200)
+        self.assertEqual(created['r'], 8)
+        self.assertEqual(created['codes_created'], 4)
+        self.assertEqual(created['active_r'], 8)
+        self.assertEqual(len(created['slots']), 8)
+        self.assertEqual(created['slot_meta'][7]['label'], 'Final Demo Check-in')
+        self.assertTrue(created['slot_meta'][7]['custom'])
+
+        # Student receives pass code and QR PNG for Round 8
+        _, s_state, _ = self.post('/state', {}, cookie=rahul_cookie)
+        self.assertEqual(s_state['r'], 8)
+        self.assertEqual(len(s_state['code']), 6)
+        st, qr_png, _ = self.post_response('/qr', {'r': 8}, cookie=rahul_cookie)
+        self.assertEqual(st, 200)
+        self.assertTrue(qr_png.startswith(b'\x89PNG'))
+
+        # Newly added student after Round 8 creation automatically gets passes for all 8 rounds
+        st, added, _ = self.post('/student/add', {
+            'name': 'Kiran Late',
+            'email': 'kiran.late@example.com',
+            'team': 'Late Team',
+            'roll': 'LATE01',
+        }, cookie=admin_cookie)
+        self.assertEqual(st, 200)
+        with closing(self.portal.connect()) as c:
+            pass_cnt = c.execute('select count(*) from passes where uid=?', (added['id'],)).fetchone()[0]
+            self.assertEqual(pass_cnt, 8)
+
+        # Volunteer can look up and mark student on Round 8, counts reflect 8 rounds
+        st, info, _ = self.post('/lookup', {'r': 8, 'code': s_state['code']}, cookie=vol_cookie)
+        self.assertEqual(st, 200)
+        self.assertFalse(info['done'])
+        st, mk, _ = self.post('/mark', {'r': 8, 'code': s_state['code'], 'id': info['id']}, cookie=vol_cookie)
+        self.assertEqual(st, 200)
+        self.assertFalse(mk['already'])
+        _, v_state, _ = self.post('/state', {'view_r': 8}, cookie=vol_cookie)
+        self.assertEqual(len(v_state['counts']), 8)
+        self.assertEqual(v_state['counts'][7], 1)
+        self.assertEqual(len(v_state['my_scans_by_round']), 8)
+        self.assertEqual(v_state['my_scans']['round'], 1)
+
+        # Excel export includes dynamic Round 8 header with custom label
+        st, xbody, _ = self.post_response('/export', {}, cookie=admin_cookie)
+        self.assertEqual(st, 200)
+        book = self.portal.openpyxl.load_workbook(io.BytesIO(xbody), read_only=True)
+        headers = [cell.value for cell in next(book['Attendance IST'].iter_rows(min_row=1, max_row=1))]
+        book.close()
+        self.assertEqual(len(headers), 12)
+        self.assertEqual(headers[11], 'Round 8 (Final Demo Check-in)')
+
+        # Cannot delete Round 8 because it already has attendance records
+        self.assertEqual(self.post('/session/delete', {'round': 8}, cookie=admin_cookie)[0], 400)
+        # Cannot delete built-in rounds
+        self.assertEqual(self.post('/session/delete', {'round': 7}, cookie=admin_cookie)[0], 400)
+
+        # Empty Round 9 can be created and deleted cleanly, reverting active round if open
+        st, c9, _ = self.post('/session/create', {
+            'label': 'Typo Session',
+            'date': '2026-12-31',
+            'start': '11:00',
+            'end': '11:30',
+            'open_now': True,
+        }, cookie=admin_cookie)
+        self.assertEqual(st, 200)
+        self.assertEqual(c9['r'], 9)
+        st, d9, _ = self.post('/session/delete', {'round': 9}, cookie=admin_cookie)
+        self.assertEqual(st, 200)
+        self.assertEqual(d9['deleted'], 9)
+        self.assertEqual(len(d9['slots']), 8)
+        self.assertEqual(d9['active_r'], 0)
+        with closing(self.portal.connect()) as c:
+            self.assertEqual(c.execute('select manual_mode, manual_round from config').fetchone()[0], 'auto')
+
+        # Re-running init() preserves custom Round 8
+        self.portal.init()
+        _, after_init, _ = self.post('/state', {})
+        self.assertEqual(len(after_init['slots']), 8)
 
 
 if __name__ == '__main__':

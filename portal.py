@@ -10,6 +10,7 @@ if os.getenv('SKIP_VENDOR_LIB')!='1' and (ROOT/'lib').is_dir():
  sys.path.insert(0,str(ROOT/'lib'))
 import qrcode,openpyxl
 from openpyxl.utils.exceptions import InvalidFileException
+from openpyxl.utils import get_column_letter
 from PIL import Image,ImageDraw,ImageFont
 demo='--demo' in sys.argv
 host=os.getenv('HOST','127.0.0.1')
@@ -24,12 +25,38 @@ THROTTLE_ACCT_PER_5MIN=int(os.getenv('THROTTLE_ACCT_PER_5MIN','30'))
 THROTTLE_IP_PER_MIN=int(os.getenv('THROTTLE_IP_PER_MIN','50'))
 db=data/('practice.sqlite' if demo else 'event.sqlite')
 IST=timezone(timedelta(hours=5,minutes=30))
-slots=[]
-for day,pairs in [(28,[(800,1000),(1320,1420)]),(29,[(800,1000),(1320,1420)]),(30,[(800,1000),(1400,1500),(2100,2230)])]:
- for pair in pairs:
-  slots.append([int(datetime(2026,12,day,t//100,t%100,tzinfo=IST).timestamp()) for t in pair])
-def current(now):
- return next((i for i,(x,y) in enumerate(slots,1) if x<=now<y),0)
+MAX_ROUNDS=50
+DEFAULT_SLOTS=[]
+for _day,_pairs in [(28,[(800,1000),(1320,1420)]),(29,[(800,1000),(1320,1420)]),(30,[(800,1000),(1400,1500),(2100,2230)])]:
+ for _pair in _pairs:
+  DEFAULT_SLOTS.append([int(datetime(2026,12,_day,t//100,t%100,tzinfo=IST).timestamp()) for t in _pair])
+slots=list(DEFAULT_SLOTS)
+def get_rounds(c):
+ rows=c.execute('select r,label,start_ts,end_ts from attendance_rounds order by r').fetchall()
+ if not rows:
+  return list(DEFAULT_SLOTS),[dict(r=i,label='',start=a,end=b,custom=False) for i,(a,b) in enumerate(DEFAULT_SLOTS,1)]
+ dyn_slots=[[x['start_ts'],x['end_ts']] for x in rows]
+ meta=[dict(r=x['r'],label=x['label'] or '',start=x['start_ts'],end=x['end_ts'],custom=bool(x['r']>len(DEFAULT_SLOTS))) for x in rows]
+ return dyn_slots,meta
+def current(now,dyn_slots=None):
+ use_slots=slots if dyn_slots is None else dyn_slots
+ return next((i for i,(x,y) in enumerate(use_slots,1) if x<=now<y),0)
+def parse_ist_dt(date_str,time_str):
+ require(isinstance(date_str,str) and isinstance(time_str,str),'Enter valid date and time values')
+ ds=date_str.strip();ts=time_str.strip()
+ require(re.fullmatch(r'\d{4}-\d{2}-\d{2}',ds),'Use YYYY-MM-DD date format')
+ require(re.fullmatch(r'\d{2}:\d{2}',ts),'Use HH:MM 24-hour time format')
+ try:
+  dt=datetime(int(ds[0:4]),int(ds[5:7]),int(ds[8:10]),int(ts[0:2]),int(ts[3:5]),tzinfo=IST)
+ except ValueError:
+  raise ValueError('Invalid date or time')
+ return int(dt.timestamp())
+def ensure_pass(c,uid,r):
+ if c.execute('select 1 from passes where uid=? and r=?',(uid,r)).fetchone():return False
+ for _ in range(50):
+  code=''.join(secrets.choice('ABCDEFGHJKLMNPQRSTUVWXYZ23456789') for _ in range(6))
+  if c.execute('insert or ignore into passes values(?,?,?)',(uid,r,code)).rowcount:return True
+ raise ValueError('Could not generate unique check-in code')
 def connect():
  c=sqlite3.connect(db,timeout=15);c.row_factory=sqlite3.Row
  c.execute('pragma busy_timeout=15000')
@@ -83,22 +110,23 @@ def add(c,role,email,name,team,pw):
  uid=c.execute('select last_insert_rowid()').fetchone()[0]
  if role=='student':
   c.execute('delete from passes where uid=?',(uid,))
-  for r in range(1,8):
-   for _ in range(50):
-    code=''.join(secrets.choice('ABCDEFGHJKLMNPQRSTUVWXYZ23456789') for _ in range(6))
-    if c.execute('insert or ignore into passes values(?,?,?)',(uid,r,code)).rowcount:break
-   else:raise ValueError('Could not generate unique check-in code')
+  round_ids=[x[0] for x in c.execute('select r from attendance_rounds order by r').fetchall()] or list(range(1,len(DEFAULT_SLOTS)+1))
+  for r in round_ids:
+   ensure_pass(c,uid,r)
  return uid
 END=int(datetime(2026,12,31,12,tzinfo=IST).timestamp())
 def available(now,cfg):
  return bool(cfg['released']) if demo else now>=END
-def effective_round(now,cfg):
- if demo:return cfg['practice'],'demo'
+def effective_round(now,cfg,dyn_slots=None):
+ use_slots=slots if dyn_slots is None else dyn_slots
+ if demo:
+  pr=cfg['practice']
+  return (pr if type(pr)==int and 0<=pr<=len(use_slots) else 0),'demo'
  mode=cfg['manual_mode'] if 'manual_mode' in cfg.keys() and cfg['manual_mode'] in ('auto','open','closed') else 'auto'
  mr=cfg['manual_round'] if 'manual_round' in cfg.keys() else 0
- if mode=='open' and type(mr)==int and 1<=mr<=7:return mr,'open'
+ if mode=='open' and type(mr)==int and 1<=mr<=len(use_slots):return mr,'open'
  if mode=='closed':return 0,'closed'
- return current(now),'auto'
+ return current(now,use_slots),'auto'
 def init():
  with closing(connect()) as c,c:
   c.executescript('''pragma journal_mode=WAL;
@@ -115,7 +143,10 @@ def init():
   create table if not exists scores(team text,eval_r integer,score real,note text default '',admin text,stamp integer,primary key(team,eval_r));
   create table if not exists feedback(id integer primary key autoincrement,uid integer,name text,team text,rating integer,category text,message text,stamp integer);
   create table if not exists help_messages(id integer primary key autoincrement,uid integer,name text,team text,topic text,message text,status text default 'open',reply text default '',replied_by text,replied_stamp integer,stamp integer);
+  create table if not exists attendance_rounds(r integer primary key,label text not null default '',start_ts integer not null,end_ts integer not null,created_by text default '',created_stamp integer default 0);
   insert into config(released,practice) select 0,1 where not exists(select 1 from config);''')
+  for i,(a,b) in enumerate(DEFAULT_SLOTS,1):
+   c.execute("insert or ignore into attendance_rounds(r,label,start_ts,end_ts,created_by,created_stamp) values(?,?,?,?,?,?)",(i,'',a,b,'system',0))
   cfg_cols=[col[1] for col in c.execute('pragma table_info(config)')]
   if 'manual_mode' not in cfg_cols:
    c.execute("alter table config add column manual_mode text default 'auto'")
@@ -312,7 +343,9 @@ class Handler(BaseHTTPRequestHandler):
    try:j=json.loads(raw) if raw else {}
    except json.JSONDecodeError:raise ValueError('Invalid request body')
    require(isinstance(j,dict),'Invalid request body')
-  cfg=q('select * from config').fetchone();r,session_mode=effective_round(now,cfg)
+  cfg=q('select * from config').fetchone()
+  dyn_slots,slot_meta=get_rounds(c)
+  r,session_mode=effective_round(now,cfg,dyn_slots)
   manual_round=cfg['manual_round'] if 'manual_round' in cfg.keys() else 0
   token=SimpleCookie(self.headers.get('Cookie','')).get('practice' if demo else 'event')
   token=token.value if token else ''
@@ -348,9 +381,9 @@ class Handler(BaseHTTPRequestHandler):
   u=q('select id,name,email,role,team,roll from users join sessions on id=uid where token=? and expires>? and coalesce(active,1)=1',(tok_hash,now)).fetchone() if tok_hash else None
   if op=='state' and not u:
    # Never leak internal override mode/admin state to unauthenticated callers
-   return self.send(dict(demo=demo,now=now,slots=slots,r=r))
+   return self.send(dict(demo=demo,now=now,slots=dyn_slots,slot_meta=slot_meta,r=r))
   require(u,'Sign in again')
-  state=dict(demo=demo,now=now,slots=slots,r=r,session_mode=session_mode,manual_round=manual_round)
+  state=dict(demo=demo,now=now,slots=dyn_slots,slot_meta=slot_meta,r=r,session_mode=session_mode,manual_round=manual_round)
   uid=u['id'];student=u['role']=='student';admin=u['role']=='admin'
   if op=='logout':
    q('delete from sessions where token=?',(tok_hash,))
@@ -384,10 +417,16 @@ class Handler(BaseHTTPRequestHandler):
     state['leaderboard']=build_leaderboard(c,include_admin_info=False,viewer_team=u['team'],alias_key=alias_key) if lb_vis else []
     state['my_help']=[dict(x) for x in q("select id,topic,message,status,reply,stamp,replied_stamp from help_messages where uid=? order by id desc limit 50",(uid,))]
     state['my_feedback_count']=q("select count(*) from feedback where uid=?",(uid,)).fetchone()[0]
-    if r:state['code']=q('select code from passes where uid=? and r=?',(uid,r)).fetchone()[0]
+    if r:
+     prow=q('select code from passes where uid=? and r=?',(uid,r)).fetchone()
+     if not prow:
+      ensure_pass(c,uid,r);c.commit()
+      prow=q('select code from passes where uid=? and r=?',(uid,r)).fetchone()
+     state['code']=prow[0]
    else:
     req_r=j.get('view_r')
-    view_r=req_r if type(req_r)==int and 1<=req_r<=7 else (r if r else 1)
+    num_rounds=len(dyn_slots)
+    view_r=req_r if type(req_r)==int and 1<=req_r<=num_rounds else (r if r else 1)
     state['view_r']=view_r
     raw_rows=q("select u.id,u.name,u.team,u.email,coalesce(u.roll,'') as roll,a.stamp,s.name as marked_by,s.email as marked_by_email from users u left join attendance a on a.uid=u.id and a.r=? left join users s on s.id=a.staff where u.role='student' order by u.team,u.name",(view_r,)).fetchall()
     if admin:
@@ -406,10 +445,10 @@ class Handler(BaseHTTPRequestHandler):
       masked=True,
      ) for x in raw_rows]
     state['teams_count']=q("select count(distinct team) from users where role='student'").fetchone()[0]
-    state['counts']=[q('select count(*) from attendance where r=?',(n,)).fetchone()[0] for n in range(1,8)]
-    my_by_round=[q('select count(*) from attendance where staff=? and r=?',(uid,n)).fetchone()[0] for n in range(1,8)]
+    state['counts']=[q('select count(*) from attendance where r=?',(n,)).fetchone()[0] for n in range(1,num_rounds+1)]
+    my_by_round=[q('select count(*) from attendance where staff=? and r=?',(uid,n)).fetchone()[0] for n in range(1,num_rounds+1)]
     state['my_scans']=dict(
-     round=my_by_round[r-1] if r else 0,
+     round=my_by_round[r-1] if 1<=r<=num_rounds else 0,
      total=sum(my_by_round)
     )
     state['my_scans_by_round']=my_by_round
@@ -450,7 +489,12 @@ class Handler(BaseHTTPRequestHandler):
    hid=q('select last_insert_rowid()').fetchone()[0]
    c.commit();return self.send(dict(ok=True,id=hid))
   if op=='qr':
-   require(student and r and r==j.get('r'));out=io.BytesIO();qrcode.make(q('select code from passes where uid=? and r=?',(uid,r)).fetchone()[0]).save(out,format='PNG');return self.send(out.getvalue(),'image/png')
+   require(student and r and r==j.get('r'))
+   prow=q('select code from passes where uid=? and r=?',(uid,r)).fetchone()
+   if not prow:
+    ensure_pass(c,uid,r);c.commit()
+    prow=q('select code from passes where uid=? and r=?',(uid,r)).fetchone()
+   out=io.BytesIO();qrcode.make(prow[0]).save(out,format='PNG');return self.send(out.getvalue(),'image/png')
   if op=='pdf':
    require(student and available(now,cfg));return self.send(certificate(u),'application/pdf',filename='ABHINAVA.pdf')
   if op in ('lookup','mark'):
@@ -469,13 +513,13 @@ class Handler(BaseHTTPRequestHandler):
     return self.send(dict(message='Already present',already=True,stamp=existing['stamp'] if existing else None,marked_by=(existing['marked_by'] or existing['marked_by_email']) if existing else None))
    return self.send(dict(x,done=bool(existing),marked_at=existing['stamp'] if existing else None,marked_by=(existing['marked_by'] or existing['marked_by_email']) if existing else None))
   require(admin)
-  if op=='practice' and demo and j.get('r') in range(8):q('update config set practice=?',(j['r'],))
+  if op=='practice' and demo and j.get('r') in range(len(dyn_slots)+1):q('update config set practice=?',(j['r'],))
   elif op=='session':
    mode=j.get('mode')
    require(mode in ('auto','open','closed'),'Invalid session mode')
    if mode=='open':
     rn=j.get('round')
-    require(type(rn)==int and 1<=rn<=7,'Choose a round between 1 and 7')
+    require(type(rn)==int and 1<=rn<=len(dyn_slots),f'Choose a round between 1 and {len(dyn_slots)}')
     if demo:q('update config set practice=?,manual_mode=?,manual_round=?',(rn,'open',rn))
     else:q('update config set manual_mode=?,manual_round=?',('open',rn))
     log_auth(c,u['email'],'admin',f'session_open_r{rn}',ip,1)
@@ -484,13 +528,62 @@ class Handler(BaseHTTPRequestHandler):
     else:q('update config set manual_mode=?,manual_round=0',('closed',))
     log_auth(c,u['email'],'admin','session_close',ip,1)
    else:
-    if demo:q('update config set practice=?,manual_mode=?,manual_round=0',(current(now),'auto'))
+    if demo:q('update config set practice=?,manual_mode=?,manual_round=0',(current(now,dyn_slots),'auto'))
     else:q('update config set manual_mode=?,manual_round=0',('auto',))
     log_auth(c,u['email'],'admin','session_auto',ip,1)
    c.commit()
    new_cfg=q('select * from config').fetchone()
-   nr,nm=effective_round(now,new_cfg)
+   nr,nm=effective_round(now,new_cfg,dyn_slots)
    return self.send(dict(r=nr,session_mode=nm,manual_round=new_cfg['manual_round']))
+  elif op=='session/create':
+   raw_label=j.get('label','');date_str=j.get('date');start_str=j.get('start');end_str=j.get('end');open_now=bool(j.get('open_now',False))
+   require(isinstance(raw_label,str),'Invalid session label')
+   label=' '.join(raw_label.replace('\r',' ').replace('\n',' ').split())
+   require(len(label)<=60,'Session label must be 60 characters or fewer')
+   start_ts=parse_ist_dt(date_str,start_str)
+   end_ts=parse_ist_dt(date_str,end_str)
+   require(end_ts>start_ts,'End time must be after start time')
+   require(300<=end_ts-start_ts<=86400,'Session duration must be between 5 minutes and 24 hours')
+   q('begin immediate')
+   max_r=q('select coalesce(max(r),0) from attendance_rounds').fetchone()[0]
+   require(max_r<MAX_ROUNDS,f'Maximum of {MAX_ROUNDS} attendance sessions reached')
+   next_r=max_r+1
+   q('insert into attendance_rounds(r,label,start_ts,end_ts,created_by,created_stamp) values(?,?,?,?,?,?)',(next_r,label,start_ts,end_ts,u['email'],now))
+   student_ids=[x[0] for x in q("select id from users where role='student'").fetchall()]
+   codes_created=0
+   for sid in student_ids:
+    if ensure_pass(c,sid,next_r):codes_created+=1
+   if open_now:
+    if demo:q('update config set practice=?,manual_mode=?,manual_round=?',(next_r,'open',next_r))
+    else:q('update config set manual_mode=?,manual_round=?',('open',next_r))
+   log_auth(c,u['email'],'admin',f'session_create_r{next_r}',ip,1)
+   c.commit()
+   new_slots,new_meta=get_rounds(c)
+   new_cfg=q('select * from config').fetchone()
+   nr,nm=effective_round(now,new_cfg,new_slots)
+   return self.send(dict(r=next_r,label=label,start=start_ts,end=end_ts,codes_created=codes_created,active_r=nr,session_mode=nm,manual_round=new_cfg['manual_round'],slots=new_slots,slot_meta=new_meta))
+  elif op=='session/delete':
+   rn=j.get('round')
+   require(type(rn)==int and rn>len(DEFAULT_SLOTS),'Only custom sessions can be removed')
+   q('begin immediate')
+   max_r=q('select coalesce(max(r),0) from attendance_rounds').fetchone()[0]
+   require(rn==max_r,'Only the latest custom session can be removed')
+   att_cnt=q('select count(*) from attendance where r=?',(rn,)).fetchone()[0]
+   corr_cnt=q('select count(*) from corrections where r=?',(rn,)).fetchone()[0]
+   require(att_cnt==0 and corr_cnt==0,'Cannot remove a session that already has attendance or correction records')
+   q('delete from passes where r=?',(rn,))
+   q('delete from attendance_rounds where r=?',(rn,))
+   cur_cfg=q('select * from config').fetchone()
+   if cur_cfg['manual_round']==rn:
+    q('update config set manual_mode=?,manual_round=0',('auto',))
+   if demo and cur_cfg['practice']==rn:
+    q('update config set practice=0')
+   log_auth(c,u['email'],'admin',f'session_delete_r{rn}',ip,1)
+   c.commit()
+   new_slots,new_meta=get_rounds(c)
+   new_cfg=q('select * from config').fetchone()
+   nr,nm=effective_round(now,new_cfg,new_slots)
+   return self.send(dict(deleted=rn,active_r=nr,session_mode=nm,manual_round=new_cfg['manual_round'],slots=new_slots,slot_meta=new_meta))
   elif op=='contact':
    raw_label=j.get('label');raw_phone=j.get('phone')
    require(isinstance(raw_label,str) and isinstance(raw_phone,str),'Enter a contact name and phone number')
@@ -501,7 +594,7 @@ class Handler(BaseHTTPRequestHandler):
    q('insert or replace into contacts values(?,?,?)',(slot,label,phone))
   elif op=='correct':
    n=j.get('round');who=j.get('student');raw_reason=j.get('reason');present=j.get('present')
-   require(type(n)==int and 1<=n<=7 and (demo or now>=slots[n-1][0] or n==r),'Round has not started yet (open it first if needed)')
+   require(type(n)==int and 1<=n<=len(dyn_slots) and (demo or now>=dyn_slots[n-1][0] or n==r),'Round has not started yet (open it first if needed)')
    require(type(who)==int and isinstance(raw_reason,str) and type(present)==bool,'Check student, status and reason')
    reason=raw_reason.strip()
    require(3<=len(reason)<=300 and q("select 1 from users where id=? and role='student'",(who,)).fetchone(),'Check student and reason')
@@ -621,13 +714,14 @@ class Handler(BaseHTTPRequestHandler):
     log_auth(c,target['email'],'volunteer','staff_rename',ip,1)
     c.commit();return self.send(dict(id=tid,name=new_name))
   elif op=='export':
-   book=openpyxl.Workbook();s=book.active;s.title='Attendance IST';s.append(['Name','Roll Number','Team','Unstop Email']+['Round '+str(i) for i in range(1,8)])
+   round_headers=[f"Round {m['r']}"+(f" ({m['label']})" if m['label'] else '') for m in slot_meta]
+   book=openpyxl.Workbook();s=book.active;s.title='Attendance IST';s.append(['Name','Roll Number','Team','Unstop Email']+round_headers)
    for person in q("select * from users where role='student' order by team,name"):
     times={x['r']:datetime.fromtimestamp(x['stamp'],IST).strftime('%d %b %H:%M:%S') for x in q('select * from attendance where uid=?',(person['id'],))}
-    s.append([person[k] for k in ('name','roll','team','email')]+[times.get(i,'') for i in range(1,8)])
+    s.append([person[k] for k in ('name','roll','team','email')]+[times.get(m['r'],'') for m in slot_meta])
     for cell in s[s.max_row][:4]:cell.data_type='s'
    s.freeze_panes='E2'
-   for key in 'ABCDEFGHIJK':s.column_dimensions[key].width=30
+   for col_idx in range(1,5+len(slot_meta)):s.column_dimensions[get_column_letter(col_idx)].width=30
    log=book.create_sheet('Corrections')
    log.append(['Roll or email','Round','New status','Admin','Corrected IST','Previous mark IST','Reason'])
    for x in q('select c.*,coalesce(u.roll,u.email) as roll,coalesce(a.email,c.admin) as admin_email from corrections c left join users u on u.id=c.uid left join users a on a.id=c.admin'):
